@@ -10,8 +10,30 @@
  *   node scripts/check-spacing.mjs http://127.0.0.1:3011
  */
 
-const base = (process.argv[2] ?? "http://127.0.0.1:3011").replace(/\/$/, "");
-const PATHS = ["/", "/method"];
+const base = (process.argv[2] ?? "http://127.0.0.1:3012").replace(/\/$/, "");
+
+// discover real routes from the home page so this does not rot when slugs change
+async function discover() {
+  const paths = new Set(["/", "/method"]);
+  try {
+    const html = await (await fetch(base + "/")).text();
+    const links = [...html.matchAll(/href="(\/[a-z0-9\-/]+)"/gi)].map((m) => m[1]);
+    const areas = links.filter((p) => p.startsWith("/area/")).slice(0, 3);
+    const measures = [...new Set(links.filter((p) => p.startsWith("/measure/")))].slice(0, 3);
+    [...areas, ...measures].forEach((p) => paths.add(p));
+    // follow one area to reach its measure links, which the home page does not list
+    if (!measures.length && areas.length) {
+      const sub = await (await fetch(base + areas[0])).text();
+      const found = [...sub.matchAll(/href="(\/measure\/[a-z0-9\-]+)"/gi)].map((m) => m[1]);
+      found.slice(0, 3).forEach((p) => paths.add(p));
+    }
+  } catch {
+    /* discovery is best-effort */
+  }
+  return [...paths].slice(0, 9);
+}
+
+const PATHS = await discover();
 
 // block-level boundaries become newlines; inline tags disappear
 const BLOCK =
