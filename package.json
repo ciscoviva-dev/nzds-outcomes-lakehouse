@@ -1,0 +1,27 @@
+{
+  "name": "nzds-outcomes-explorer",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "data": "python scripts/etl.py",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint:links": "node scripts/check-links.mjs",
+    "lint:spacing": "node scripts/check-spacing.mjs"
+  },
+  "dependencies": {
+    "next": "16.2.4",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
