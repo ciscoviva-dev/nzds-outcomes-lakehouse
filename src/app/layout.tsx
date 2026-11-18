@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${roboto.variable} ${robotoSerif.variable} h-full antialiased`}>
+    <html lang="en-NZ" className={`${roboto.variable} ${robotoSerif.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <a
           href="#main"

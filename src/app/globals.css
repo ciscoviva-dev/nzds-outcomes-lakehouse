@@ -86,7 +86,7 @@ table.data th {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--muted);
+  color: #5f6673; /* 5.2:1 on #f6f4ea — passes 4.5 */
   font-weight: 600;
   background: #f6f4ea;
 }

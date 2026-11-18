@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Chart from "./Chart";
 import {
   defaultFilter,
+  formatGap,
   formatValue,
   rows as allRows,
   slice,
@@ -23,10 +24,24 @@ export default function MeasureDashboard({
 
   const data = useMemo(() => slice(index, f), [index, f]);
   const hasData = data.disabled.length > 0 || data.nonDisabled.length > 0;
-  const latest = useMemo(() => {
-    const all = [...data.disabled, ...data.nonDisabled];
-    return all.length ? all[all.length - 1] : undefined;
-  }, [data]);
+
+  const seriesDates = useMemo(
+    () => [...new Set([...data.disabled, ...data.nonDisabled].map((p) => p.date))],
+    [data],
+  );
+
+  const headline = useMemo(() => {
+    const last = seriesDates[seriesDates.length - 1];
+    if (!last) return null;
+    const d = data.disabled.find((p) => p.date === last);
+    const n = data.nonDisabled.find((p) => p.date === last);
+    return {
+      date: last,
+      disabled: d?.value,
+      nonDisabled: n?.value,
+      gap: d && n ? Math.round((d.value - n.value) * 10) / 10 : null,
+    };
+  }, [data, seriesDates]);
 
   const set = <K extends keyof Filter>(k: K, v: Filter[K]) => setF((prev) => ({ ...prev, [k]: v }));
 
@@ -71,12 +86,13 @@ export default function MeasureDashboard({
               { k: "showDisabled" as const, l: "Disabled" },
               { k: "showNonDisabled" as const, l: "Non-disabled" },
             ].map(({ k, l }) => (
-              <label key={k} className="flex items-center gap-2 text-[13px]">
+              <label key={k} htmlFor={`f-${k}`} className="flex items-center gap-2 text-[13px] py-1.5 cursor-pointer">
                 <input
+                  id={`f-${k}`}
                   type="checkbox"
                   checked={f[k]}
                   onChange={(e) => set(k, e.target.checked)}
-                  className="accent-white"
+                  className="h-4 w-4 accent-white"
                 />
                 {l}
               </label>
@@ -111,14 +127,14 @@ export default function MeasureDashboard({
           </div>
           <div className="flex rounded-full border border-rule overflow-hidden">
             {[
-              { v: false, l: "Chart" },
-              { v: true, l: "Table" },
+              { v: false, l: "Show chart" },
+              { v: true, l: "Show data table" },
             ].map((o) => (
               <button
                 key={o.l}
                 onClick={() => setAsTable(o.v)}
                 aria-pressed={asTable === o.v}
-                className={`px-3.5 py-1.5 text-[12px] transition-colors ${
+                className={`px-3.5 py-2 text-[12px] transition-colors ${
                   asTable === o.v ? "bg-brand text-white" : "bg-surface text-brand hover:bg-[#f3effa]"
                 }`}
               >
@@ -127,6 +143,32 @@ export default function MeasureDashboard({
             ))}
           </div>
         </div>
+
+        {/* the same finding in words, so the chart is never the only route to the number */}
+        {hasData && headline ? (
+          <p className="text-[14px] text-foreground mb-2 max-w-2xl">
+            In {headline.date}, <strong className="font-medium">
+              {formatValue(indicator.unit, headline.disabled)}
+            </strong>{" "}
+            of disabled people against{" "}
+            <strong className="font-medium">{formatValue(indicator.unit, headline.nonDisabled)}</strong>{" "}
+            of non-disabled people
+            {headline.gap != null ? (
+              <>
+                {" "}— a difference of{" "}
+                <strong className="font-medium">{formatGap(indicator.unit, headline.gap)}</strong>.
+              </>
+            ) : (
+              "."
+            )}
+          </p>
+        ) : null}
+
+        <p aria-live="polite" className="sr-only">
+          {hasData
+            ? `Showing ${seriesDates.length} period${seriesDates.length === 1 ? "" : "s"} for ${f.age}, ${f.ethnicity}, ${f.gender}, ${f.standardisation}.`
+            : "No published data for this combination of filters."}
+        </p>
 
         {!hasData ? (
           <div className="py-16 text-center">
@@ -183,7 +225,7 @@ export default function MeasureDashboard({
         <p className="text-[11.5px] text-muted mt-3 leading-relaxed">
           Whiskers show the published 95% confidence interval where available. Source:{" "}
           {indicator.sources.join("; ")}.
-          {latest ? ` Latest period shown: ${latest.date}.` : ""}
+          {headline ? ` Latest period shown: ${headline.date}.` : ""}
         </p>
       </div>
     </div>

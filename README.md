@@ -43,6 +43,53 @@ overall category, and the most common collection period. Verified against screen
 
 ---
 
+## Accessibility
+
+Target: **WCAG 2.2 Level AA**, which the NZ Government [Web Accessibility Standard 1.2](https://www.digital.govt.nz/standards-and-guidance/nz-government-web-standards/web-accessibility-standard-1-2)
+has required since 17 March 2025.
+
+### Implemented
+
+| Need | How |
+|---|---|
+| Blind / low vision | Every chart is a `<figure>` with a `<figcaption>` and an `aria-label` summarising direction and range; a full data table with explicit 95% CI bounds is one button away |
+| Colour vision deficiency | Series differ in **lightness** (1.93:1 apart) as well as hue, and the legend names the position ("left bar" / "right bar") |
+| Screen reader users | `lang="en-NZ"`, skip link, semantic headings, `<table>` with `caption`/`scope`, `aria-pressed` toggles, `aria-live` announcing filter results |
+| Keyboard users | All controls are native `<select>` / `<input type=checkbox>` / `<button>`; visible 3px focus ring; no drag or hover-only interaction |
+| Motor impairment | Pointer targets ≥ 24 px; checkbox labels are padded and clickable |
+| Cognitive load | The headline comparison is stated in words above the chart — the chart is never the only route to a number |
+| Photosensitivity / vestibular | No animation, no flashing, no parallax |
+
+### Measured, not assumed
+
+`npm run lint:a11y` reads the actual colours out of the source and checks every
+foreground/background pair against WCAG, then scans the built HTML for missing
+labels, unnamed SVGs, heading jumps and missing live regions.
+
+```
+contrast failures: 0
+structure issues: 0
+pages checked: 8
+```
+
+Two failures were found and fixed: the non-disabled series (`#7aa9b5` → `#568c9a`,
+2.57:1 → 3.74:1) and table header text (`#6b7280` → `#5f6673`, 4.38:1 → 5.24:1). Table headers were the one place normal text fell below 4.5:1.
+
+### Not done — needs people, not code
+
+- **Testing with actual assistive technology.** I can verify markup, contrast and structure here; I
+  cannot run NVDA, JAWS or VoiceOver. Until a screen reader user has driven it, this is
+  *conformance by inspection*, not user-tested.
+- **400% zoom / 320 px reflow and text-spacing overrides.** The layout is responsive and the chart
+  is a scaling SVG, but those two WCAG checks need a visual pass.
+- **Easy Read and NZSL versions.** These are content productions per measure, not a UI toggle.
+  Claiming them without the content would be worse than omitting them.
+- **Plain-language measure descriptions.** Names like "Percentage of adults with high or very high
+  psychological distress in the past 4 weeks" are the source's wording; rewriting 45 of them is an
+  editorial task.
+
+---
+
 ## Data
 
 ```
