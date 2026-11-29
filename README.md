@@ -1,128 +1,110 @@
-# NZ Disability Strategy — Outcomes Dashboard
+# NZ Disability Strategy (2026–2030) — Automated Delta Lakehouse, Bayesian Analytics & Explorer
 
-A static rebuild of the **NZ Disability Strategy 2026–2030 outcomes monitoring dashboard**, driven by
-the same published data but rendered as accessible HTML and SVG instead of a Power BI embed.
+> **Disclaimer & Crown Data Attribution:** Independent open-source data-engineering and statistical prototype built on published **NZ Disability Strategy 2026–2030** baseline data and **Stats NZ Open Data (`CC BY 4.0`)**. Not an official publication of Whaikaha – Ministry of Disabled People. Code is licensed under **MIT** so public-sector teams can freely adopt, fork, or adapt any component.
 
-Prototype for interview discussion — not an official publication.
-
----
-
-## Routes
-
-| Route | Content |
-|---|---|
-| `/` | Baseline report cover: area tiles, counts, entry point |
-| `/area/[slug]` | Measures in one outcome area, split into Primary and Supporting |
-| `/measure/[id]` | The dashboard: filter rail + chart + data table, one per measure |
-| `/method` | Filters, confidence intervals, standardisation, suppression, sources |
-
-## The measure page
-
-Modelled on the published Power BI pages:
-
-- **Filter rail** — Disability status (both arms toggleable), Age, Ethnicity, Gender,
-  Standardisation, Category, Data collection period
-- **Chart** — grouped bars by period with **95% confidence whiskers**, switching to a line beyond
-  eight periods; hover for the underlying value
-- **Table view** — the same numbers with explicit confidence bounds, for screen readers and copying
-- **Source footer** — the agency and survey behind the measure
-
-Defaults mirror the published dashboard: `15 years and over`, `All` ethnicity and gender, the
-overall category, and the most common collection period. Verified against screenshot 34 of 65
-(“Good health in adults”), which this build reproduces exactly: 57.9 / 90.9, 62.0 / 89.1, 57.0 /
-89.1, 60.1 / 87.8.
-
-## Why this instead of Power BI
-
-| | Power BI embed | This |
-|---|---|---|
-| Screen readers | Canvas chart, no accessible data | `<table>` alternative on every chart |
-| Deep links | One URL for the whole report | Every measure is a linkable URL |
-| Filtering | Server round-trip | Instant, client-side (7,344 rows, 287 KB) |
-| Copy a number | Not possible | Selectable text |
+- **Live WCAG 2.2 AA Explorer & Reports:** [`https://ciscoviva-dev.github.io/nzds-outcomes-lakehouse/`](https://ciscoviva-dev.github.io/nzds-outcomes-lakehouse/)
+- **Validation Guide (`Issues 1–7`):** [`notebooks/reports/00_biggest_issues_validation_guide.md`](./notebooks/reports/00_biggest_issues_validation_guide.md) ([A4 PDF](./notebooks/reports/pdf/00_biggest_issues_validation_guide.pdf))
+- **Live 793-Formula Excel Audit Workbook:** [`notebooks/reports/nzds_calculations_validation.xlsx`](./notebooks/reports/nzds_calculations_validation.xlsx)
 
 ---
 
-## Accessibility
+## End-to-End Architecture
 
-Target: **WCAG 2.2 Level AA**, which the NZ Government [Web Accessibility Standard 1.2](https://www.digital.govt.nz/standards-and-guidance/nz-government-web-standards/web-accessibility-standard-1-2)
-has required since 17 March 2025.
+```mermaid
+flowchart LR
+    subgraph Sources["Official Crown Sources"]
+      CSV["Whaikaha Baseline CSV\n(45 Official Measures)"]
+      SDMX["Stats NZ SDMX REST API\n(16 Extended + POPPR Series)"]
+      NZHS["MOH NZHS Series"]
+    end
 
-### Implemented
+    subgraph Lakehouse["Standalone Delta Lakehouse (delta-rs + ANSI SQL)"]
+      B["Bronze\nRaw PyArrow / Delta"]
+      S["Silver\nDecoded Labels, RR3 Rules\n('S' for n < 20)"]
+      G["Gold\noutcomes_mart (v2, 61k rows)\ndisability_demand_projections"]
+      B --> S --> G
+    end
 
-| Need | How |
-|---|---|
-| Blind / low vision | Every chart is a `<figure>` with a `<figcaption>` and an `aria-label` summarising direction and range; a full data table with explicit 95% CI bounds is one button away |
-| Colour vision deficiency | Series differ in **lightness** (1.93:1 apart) as well as hue, and the legend names the position ("left bar" / "right bar") |
-| Screen reader users | `lang="en-NZ"`, skip link, semantic headings, `<table>` with `caption`/`scope`, `aria-pressed` toggles, `aria-live` announcing filter results |
-| Keyboard users | All controls are native `<select>` / `<input type=checkbox>` / `<button>`; visible 3px focus ring; no drag or hover-only interaction |
-| Motor impairment | Pointer targets ≥ 24 px; checkbox labels are padded and clickable |
-| Cognitive load | The headline comparison is stated in words above the chart — the chart is never the only route to a number |
-| Photosensitivity / vestibular | No animation, no flashing, no parallax |
+    subgraph Outputs["Automated Validation, Analytics & Delivery"]
+      NB["3 Executed Notebooks\n(EDA, Bayesian, Strategy)"]
+      XLS["793-Formula Excel Audit\n(31/31 Checks PASS)"]
+      PDF["7 Standalone HTML & A4 PDFs"]
+      WEB["Next.js 16 Static Explorer\n(WCAG 2.2 AA · GitHub Pages)"]
+    end
 
-### Measured, not assumed
-
-`npm run lint:a11y` reads the actual colours out of the source and checks every
-foreground/background pair against WCAG, then scans the built HTML for missing
-labels, unnamed SVGs, heading jumps and missing live regions.
-
+    CSV --> B
+    SDMX --> B
+    NZHS --> B
+    G --> NB --> XLS
+    NB --> PDF
+    G --> WEB
+    PDF --> WEB
 ```
-contrast failures: 0
-structure issues: 0
-pages checked: 8
-```
 
-Two failures were found and fixed: the non-disabled series (`#7aa9b5` → `#568c9a`,
-2.57:1 → 3.74:1) and table header text (`#6b7280` → `#5f6673`, 4.38:1 → 5.24:1). Table headers were the one place normal text fell below 4.5:1.
-
-### Not done — needs people, not code
-
-- **Testing with actual assistive technology.** I can verify markup, contrast and structure here; I
-  cannot run NVDA, JAWS or VoiceOver. Until a screen reader user has driven it, this is
-  *conformance by inspection*, not user-tested.
-- **400% zoom / 320 px reflow and text-spacing overrides.** The layout is responsive and the chart
-  is a scaling SVG, but those two WCAG checks need a visual pass.
-- **Easy Read and NZSL versions.** These are content productions per measure, not a UI toggle.
-  Claiming them without the content would be worse than omitting them.
-- **Plain-language measure descriptions.** Names like "Percentage of adults with high or very high
-  psychological distress in the past 4 weeks" are the source's wording; rewriting 45 of them is an
-  editorial task.
+### Why This Architecture?
+- **Zero-JVM Cloud Portability (`LAKEHOUSE_URI`):** Built on Python `deltalake` (`delta-rs` + embedded Rust DataFusion ANSI `.sql` transforms) and `pyarrow`. Runs locally on disk out of the box and lifts directly onto **Azure Data Lake Storage Gen2 (`abfss://`)**, Azure Databricks, or Microsoft Fabric OneLake via environment variables alone.
+- **No API Key Needed to Run Locally:** The `5.9 MB` `pipeline/lakehouse/` Delta tables are committed so analysts can immediately run SQL queries, re-execute all notebooks, and rebuild the Excel/PDF validation pack offline.
+- **Automated Refresh Without Drift:** When new Stats NZ releases arrive, `notebooks/build/run_all.py` re-executes all three notebooks, extracts fresh chart PNGs, rebuilds the 793-formula Excel workbook, asserts all 31 reconciliation checks (`verify_all.py`), and renders updated HTML + A4 PDFs.
 
 ---
 
-## Data
+## Validated Notebooks, Reports & Excel Audit Pack
 
-```
-../NZDS-2026-2030-outcomes-monitoring-dashboard-data.csv   (8,930 rows × 17 columns)
-        │  python scripts/etl.py
-        ├─ src/data/indicators.json   45 measures + metadata      (27 KB)
-        └─ src/data/rows.json         7,344 observations          (287 KB)
-                                      index-encoded for client filtering
-```
+| Deliverable |Executed Notebook | Technical & Stakeholder Report | A4 PDF |
+| :--- | :--- | :--- | :--- |
+| **Executive Index & Caveats** | *Cross-cuts NB01–NB03* | [00_biggest_issues_validation_guide.md](./notebooks/reports/00_biggest_issues_validation_guide.md) | [PDF](./notebooks/reports/pdf/00_biggest_issues_validation_guide.pdf) |
+| **01 — Exploratory Data Analysis & Suppression Audit** | [01_nzds_exploratory_data_analysis.ipynb](./notebooks/01_nzds_exploratory_data_analysis.ipynb) | [01_eda_technical_report.md](./notebooks/reports/01_eda_technical_report.md) | [Report PDF](./notebooks/reports/pdf/01_eda_technical_report.pdf) · [Notebook PDF](./notebooks/reports/pdf/01_nzds_exploratory_data_analysis.pdf) |
+| **02 — Bayesian Shrinkage, DiD & RR3 Uncertainty** | [02_bayesian_disparity_modelling.ipynb](./notebooks/02_bayesian_disparity_modelling.ipynb) | [02_bayesian_modelling_technical_report.md](./notebooks/reports/02_bayesian_modelling_technical_report.md) | [Report PDF](./notebooks/reports/pdf/02_bayesian_modelling_technical_report.pdf) · [Notebook PDF](./notebooks/reports/pdf/02_bayesian_disparity_modelling.pdf) |
+| **03 — Wai 2575, Housing, PPNHI & 2051 Projections** | [03_strategy_deep_dives.ipynb](./notebooks/03_strategy_deep_dives.ipynb) | [03_strategy_deep_dives_technical_report.md](./notebooks/reports/03_strategy_deep_dives_technical_report.md) | [Report PDF](./notebooks/reports/pdf/03_strategy_deep_dives_technical_report.pdf) · [Notebook PDF](./notebooks/reports/pdf/03_strategy_deep_dives.pdf) |
+| **Spreadsheet Formula Audit (`7` Tabs, `793` Formulas)** | — | [nzds_calculations_validation.xlsx](./notebooks/reports/nzds_calculations_validation.xlsx) | *Open in Excel / LibreOffice* |
 
-Only rows that publish **both** a disabled and a non-disabled figure are included; the five measures
-with no comparison arm are excluded from the dashboard and named in `/method`.
+---
+
+## Quickstart
+
+### 1. Run Verification, Notebooks, Excel & PDFs Locally (No API Key Needed)
 
 ```bash
-npm run data       # rebuild both JSON files
-npm run dev        # http://localhost:3000
-npm run typecheck
-npm run build
-npm run lint:links     # requires a running server
-npm run lint:spacing
+# Install pipeline package + scientific stack in a virtual environment
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+pip install -e ./pipeline jupyter nbformat nbclient nbconvert scipy numpy pandas matplotlib seaborn
+
+# Run pipeline unit tests + rebuild notebooks, Excel, and A4 PDFs from committed Delta Lakehouse
+python -m unittest app/scripts/test_etl.py
+python notebooks/build/run_all.py
 ```
 
-## Deliberate choices
+### 2. Run the WCAG 2.2 AA Next.js Dashboard Locally
 
-- **No site-wide “age-standardised” switch.** Only 5 of 45 measures publish a standardised series;
-  the filter appears only where one exists, and defaults to it.
-- **No interpolation.** Unpublished filter combinations return an empty state, never an estimate.
-- **Suppressed cells are omitted**, not zero-filled — 109 cells, all in the disabled cohort.
-- **No region filter** — the dataset has no region column.
-- **No NZSL / Easy Read switches** — those need content, not UI.
+```bash
+cd app
+npm install
+npm test
+npm run dev
+```
 
-## Next steps
+### 3. Live Stats NZ API Refresh & Scheduled Automation
 
-1. Add a difference-with-confidence column (currently the gap is only in the table view).
-2. Group measures by strategy outcome rather than the source `Outcome_area`.
-3. Add a print stylesheet for PDF export.
+1. Copy [`pipeline/.env.example`](./pipeline/.env.example) to `pipeline/.env.local` and add a free subscription key from [`api.data.stats.govt.nz`](https://api.data.stats.govt.nz/).
+2. Run `python app/scripts/etl.py --refresh && python notebooks/build/run_all.py`.
+3. In GitHub (`Settings → Secrets and variables → Actions`), add `STATS_NZ_API_KEY` to enable [`.github/workflows/scheduled-data-refresh.yml`](./.github/workflows/scheduled-data-refresh.yml), which pulls fresh Stats NZ data monthly, re-executes and validates every notebook/Excel/PDF output, and opens a Pull Request for analyst review.
+
+---
+
+## Repository Structure
+
+```text
+├── .github/workflows/
+│   ├── ci-deploy-pages.yml          # Push/PR test suite + PDF render + GitHub Pages deploy
+│   └── scheduled-data-refresh.yml   # Monthly / manual Stats NZ API refresh -> automated PR
+├── pipeline/                        # Standalone Python + Delta Lakehouse (bronze/silver/gold)
+│   ├── nzds_pipeline/               # Connectors, ANSI SQL transforms, catalog & JSON exporter
+│   ├── lakehouse/                   # Committed Delta tables (5.9 MB) for instant offline runs
+│   └── tests/                       # Medallion schema, RR3 & reconciliation tests
+├── notebooks/                       # Executed .ipynb notebooks + deterministic build suite
+│   ├── build/                       # build_01..03.py, build_excel_validation.py, render_pdfs.py
+│   └── reports/                     # Markdown reports (00–03), PNGs, A4 PDFs & 793-formula .xlsx
+├── app/                             # Next.js 16 + React 19 + Tailwind v4 WCAG 2.2 AA explorer
+└── specs/                           # Spec-Driven Development architecture specs (001–003)
+```

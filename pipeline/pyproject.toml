@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nzds-pipeline"
+version = "0.3.0"
+description = "Cloud-portable Python + Delta Lake Medallion pipeline for NZ Disability Strategy outcomes monitoring"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "deltalake>=1.6.0",
+    "pyarrow>=15.0.0",
+    "pandas>=2.0.0",
+]
+
+[project.scripts]
+nzds-pipeline = "nzds_pipeline.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["nzds_pipeline*"]
+
+[tool.setuptools.package-data]
+nzds_pipeline = ["sql/*.sql"]

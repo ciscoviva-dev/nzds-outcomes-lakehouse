@@ -1,0 +1,66 @@
+name: Scheduled Stats NZ Data & Notebook Refresh
+
+on:
+  schedule:
+    # Run at 04:17 NZDT on the 2nd of each month (15:17 UTC on the 1st)
+    - cron: "17 15 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh-lakehouse-and-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check whether STATS_NZ_API_KEY secret is configured
+        id: check_key
+        env:
+          HAS_KEY: ${{ secrets.STATS_NZ_API_KEY != '' }}
+        run: |
+          echo "has_key=$HAS_KEY" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::notice::STATS_NZ_API_KEY secret is not set in Settings -> Secrets -> Actions. Skipping live Stats NZ API refresh."
+          fi
+
+      - name: Checkout repository
+        if: steps.check_key.outputs.has_key == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        if: steps.check_key.outputs.has_key == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install pipeline & scientific notebook dependencies
+        if: steps.check_key.outputs.has_key == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ./pipeline jupyter nbformat nbclient nbconvert scipy numpy pandas matplotlib seaborn
+
+      - name: Refresh Delta Lakehouse (Bronze -> Silver -> Gold) & App JSONs
+        if: steps.check_key.outputs.has_key == 'true'
+        env:
+          STATS_NZ_API_KEY: ${{ secrets.STATS_NZ_API_KEY }}
+        run: python app/scripts/etl.py --refresh
+
+      - name: Re-execute all 3 notebooks, rebuild Excel, verify checks & render PDFs
+        if: steps.check_key.outputs.has_key == 'true'
+        run: python notebooks/build/run_all.py
+
+      - name: Open Pull Request with refreshed Lakehouse & validated reports
+        if: steps.check_key.outputs.has_key == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore(data): automated Stats NZ Lakehouse, notebook & PDF refresh"
+          title: "Automated Stats NZ Data, Notebook & PDF Refresh"
+          body: |
+            Automated refresh executed against the Stats NZ Aotearoa Data Explorer SDMX API:
+            - Updated `pipeline/lakehouse/{bronze,silver,gold}` Delta tables and `app/src/data/*.json`
+            - Re-executed all 3 Jupyter notebooks (`0` errors) and refreshed `notebooks/reports/figures/*.png`
+            - Rebuilt `nzds_calculations_validation.xlsx` (`31/31` reconciliation checks passing) and re-rendered A4 PDFs
+          branch: automated/stats-nz-data-refresh
+          delete-branch: true

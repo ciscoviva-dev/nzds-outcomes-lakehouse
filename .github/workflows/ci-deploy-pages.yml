@@ -1,0 +1,85 @@
+name: CI, Validation & GitHub Pages Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python pipeline & validation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ./pipeline jupyter nbformat nbclient nbconvert scipy numpy pandas matplotlib seaborn
+
+      - name: Run Delta Lakehouse & ETL unit tests
+        working-directory: app
+        run: python -m unittest scripts/test_etl.py
+
+      - name: Verify executed notebooks, exported charts, links & 793 Excel formulas
+        run: python notebooks/build/verify_all.py
+
+      - name: Render standalone HTML & A4 PDFs into app/public/reports
+        run: python notebooks/build/render_pdfs.py
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install frontend dependencies & run TypeScript + data tests
+        working-directory: app
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+      - name: Build static Next.js site & run WCAG 2.2 AA accessibility audit
+        working-directory: app
+        env:
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+        run: |
+          npm run build
+          npm run lint:a11y
+
+      - name: Upload GitHub Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/out
+
+  deploy-pages:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: validate-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
