@@ -42,7 +42,7 @@ class TestStandaloneDeltaLakehouse(unittest.TestCase):
                 {"d": ("bronze", "meta_dimensions")},
             ).to_pylist()
             cl_rows = self.lake.query_sql(
-                "SELECT code, label FROM c WHERE codelist_id = 'CL_CEN23_GEO_008'",
+                "SELECT code, raw_label AS label FROM c WHERE codelist_id = 'CL_CEN23_GEO_008'",
                 {"c": ("bronze", "meta_codelists")},
             ).to_pylist()
             codes_xml = "".join(
