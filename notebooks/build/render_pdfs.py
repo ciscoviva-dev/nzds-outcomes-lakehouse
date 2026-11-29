@@ -445,6 +445,8 @@ def html_files_to_pdfs(pairs: list[tuple[Path, Path, bool]]) -> None:
             [
                 browser_bin,
                 "--headless",
+                "--no-sandbox",
+                "--disable-dev-shm-usage",
                 "--disable-gpu",
                 "--no-pdf-header-footer",
                 f"--print-to-pdf={ppath}",

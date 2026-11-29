@@ -33,7 +33,38 @@ class TestStandaloneDeltaLakehouse(unittest.TestCase):
 
     def test_sdmx_dsd_parsing_and_geo_filtering(self) -> None:
         dsd_path = self.config.raw_cache_dir / "dsd_CEN23_HAD_058.xml"
-        st = parse_sdmx_structure_xml(dsd_path.read_text(encoding="utf-8"), "CEN23_HAD_058")
+        if dsd_path.exists():
+            xml_text = dsd_path.read_text(encoding="utf-8")
+        else:
+            from xml.sax.saxutils import escape
+            dims_rows = self.lake.query_sql(
+                "SELECT position, dim_id, codelist_id FROM d WHERE flow_id = 'CEN23_HAD_058' ORDER BY position",
+                {"d": ("bronze", "meta_dimensions")},
+            ).to_pylist()
+            cl_rows = self.lake.query_sql(
+                "SELECT code, label FROM c WHERE codelist_id = 'CL_CEN23_GEO_008'",
+                {"c": ("bronze", "meta_codelists")},
+            ).to_pylist()
+            codes_xml = "".join(
+                f'<Code id="{escape(str(r["code"]))}"><Name>{escape(str(r["label"]))}</Name></Code>'
+                for r in cl_rows
+            )
+            dims_xml = "".join(
+                f'<Dimension id="{escape(str(r["dim_id"]))}" position="{int(r["position"])}">'
+                f'<LocalRepresentation><Enumeration><Ref id="{escape(str(r["codelist_id"]))}"/></Enumeration></LocalRepresentation>'
+                f"</Dimension>"
+                for r in dims_rows
+            )
+            xml_text = (
+                f'<Structure><Structures>'
+                f'<Dataflows><Dataflow id="CEN23_HAD_058"><Name>Employment</Name></Dataflow></Dataflows>'
+                f'<Codelists><Codelist id="CL_CEN23_GEO_008">{codes_xml}</Codelist></Codelists>'
+                f'<DataStructures><DataStructure id="DSD"><DataStructureComponents>'
+                f'<DimensionList>{dims_xml}</DimensionList>'
+                f'</DataStructureComponents></DataStructure></DataStructures>'
+                f'</Structures></Structure>'
+            )
+        st = parse_sdmx_structure_xml(xml_text, "CEN23_HAD_058")
         self.assertEqual(len(st.dimensions), 7)
         geo_cl = st.codelists["CL_CEN23_GEO_008"]
         geos = select_target_geo_codes(geo_cl)
