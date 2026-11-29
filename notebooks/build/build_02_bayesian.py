@@ -6,9 +6,11 @@ from pathlib import Path
 import nbformat
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 from nbclient import NotebookClient
+from nb_runner import ensure_current_python_kernel
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+ensure_current_python_kernel()
 
 NOTEBOOKS_DIR = Path(__file__).resolve().parent.parent
 OUT_NB = NOTEBOOKS_DIR / "02_bayesian_disparity_modelling.ipynb"
@@ -173,7 +175,7 @@ axes[0].set_yticks(y_idx)
 axes[0].set_yticklabels([f"{r['geography']} (n={r['n_disabled']:,})" for _, r in eb_plot.iterrows()], fontsize=8.8)
 axes[0].set_xlabel("Disabled Pacific Adult Employment Rate (%)")
 axes[0].set_title("Bayesian Shrinkage: Raw vs Partially Pooled Rates", fontsize=11, fontweight="bold", color="#2c1e47")
-axes[0].legend(loc="lower right", fontsize=8.5, frameon=True)
+axes[0].legend(loc="upper center", bbox_to_anchor=(0.5, -0.11), ncol=2, fontsize=8.3, frameon=True)
 
 # Right: Forest plot of Posterior Employment Gap (95% HDI) vs National Benchmark
 eb_gap = eb_df.sort_values("post_gap_pp").reset_index(drop=True)
@@ -185,7 +187,7 @@ axes[1].set_yticks(yg)
 axes[1].set_yticklabels(eb_gap["geography"], fontsize=8.8)
 axes[1].set_xlabel("Employment Gap: Disabled − Non-disabled (pp)")
 axes[1].set_title("Posterior Regional Employment Gaps & 95% HDIs", fontsize=11, fontweight="bold", color="#2c1e47")
-axes[1].legend(loc="lower right", fontsize=8.5, frameon=True)
+axes[1].legend(loc="upper center", bbox_to_anchor=(0.5, -0.11), ncol=2, fontsize=8.3, frameon=True)
 
 plt.tight_layout()
 plt.show()"""
@@ -441,6 +443,9 @@ nb = new_notebook(
 
 client = NotebookClient(nb, timeout=180, kernel_name="python3", resources={"metadata": {"path": str(NOTEBOOKS_DIR)}})
 client.execute()
+for c in nb.cells:
+    if c.cell_type == "code":
+        c["outputs"] = [o for o in c.get("outputs", []) if not (o.get("output_type") == "stream" and o.get("name") == "stderr" and ".ipython" in o.get("text", ""))]
 
 with OUT_NB.open("w", encoding="utf-8") as f:
     nbformat.write(nb, f)

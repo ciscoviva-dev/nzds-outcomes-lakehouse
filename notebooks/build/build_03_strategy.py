@@ -6,9 +6,11 @@ from pathlib import Path
 import nbformat
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 from nbclient import NotebookClient
+from nb_runner import ensure_current_python_kernel
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+ensure_current_python_kernel()
 
 NOTEBOOKS_DIR = Path(__file__).resolve().parent.parent
 OUT_NB = NOTEBOOKS_DIR / "03_strategy_deep_dives.ipynb"
@@ -276,6 +278,7 @@ for geo_name, row_v in reg_h.iterrows():
 axes[1].set_title(f"2023 Regional Disabled Renting vs Dampness (r = {r_val:+.2f}, p = {p_val:.2f})", fontsize=10.8, fontweight="bold", color="#2c1e47")
 axes[1].set_xlabel("Disabled People in Rented Dwellings (%)")
 axes[1].set_ylabel("Disabled People in Damp Dwellings (%)")
+axes[1].set_xlim(23.5, 51.5)
 
 plt.tight_layout()
 plt.show()"""
@@ -414,6 +417,9 @@ nb = new_notebook(
 
 client = NotebookClient(nb, timeout=180, kernel_name="python3", resources={"metadata": {"path": str(NOTEBOOKS_DIR)}})
 client.execute()
+for c in nb.cells:
+    if c.cell_type == "code":
+        c["outputs"] = [o for o in c.get("outputs", []) if not (o.get("output_type") == "stream" and o.get("name") == "stderr" and ".ipython" in o.get("text", ""))]
 
 with OUT_NB.open("w", encoding="utf-8") as f:
     nbformat.write(nb, f)

@@ -6,9 +6,11 @@ from pathlib import Path
 import nbformat
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 from nbclient import NotebookClient
+from nb_runner import ensure_current_python_kernel
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+ensure_current_python_kernel()
 
 NOTEBOOKS_DIR = Path(__file__).resolve().parent.parent
 OUT_NB = NOTEBOOKS_DIR / "01_nzds_exploratory_data_analysis.ipynb"
@@ -219,7 +221,7 @@ axes[1].set_yticks(y_pos)
 axes[1].set_yticklabels(short_labels, fontsize=9)
 axes[1].set_xlabel("Percentage (%)")
 axes[1].set_title("Top 12 Widest Baseline Disparities (Disabled vs Non-disabled)", fontsize=11, fontweight="bold", color="#2c1e47")
-axes[1].legend(loc="lower right", frameon=True)
+axes[1].legend(loc="upper center", bbox_to_anchor=(0.5, -0.11), ncol=2, frameon=True)
 
 plt.tight_layout()
 plt.show()"""
@@ -363,6 +365,7 @@ sns.heatmap(
     cbar_kws={"label": "Gap: Disabled − Non-disabled (pp)"}, ax=axes[0]
 )
 axes[0].set_title("2023 Census Disability Gaps Across 16 Regions (pp)", fontsize=11, fontweight="bold", color="#2c1e47")
+axes[0].set_xlabel("")
 axes[0].set_ylabel("")
 
 # Right: Continuous time-series line chart of HLFS Median Hourly Earnings (2017-2026)
@@ -414,6 +417,9 @@ nb = new_notebook(
 
 client = NotebookClient(nb, timeout=180, kernel_name="python3", resources={"metadata": {"path": str(NOTEBOOKS_DIR)}})
 client.execute()
+for c in nb.cells:
+    if c.cell_type == "code":
+        c["outputs"] = [o for o in c.get("outputs", []) if not (o.get("output_type") == "stream" and o.get("name") == "stderr" and ".ipython" in o.get("text", ""))]
 
 with OUT_NB.open("w", encoding="utf-8") as f:
     nbformat.write(nb, f)
