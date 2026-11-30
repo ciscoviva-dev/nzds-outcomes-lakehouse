@@ -1,11 +1,12 @@
 # Secrets & local environment files (NEVER commit API keys)
 .env
 .env.*
-!.env.example
 app/.env
 app/.env.*
 pipeline/.env
 pipeline/.env.*
+!.env.example
+!**/.env.example
 
 # Node / Next.js build & cache
 **/node_modules/
