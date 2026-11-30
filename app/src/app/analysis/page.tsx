@@ -104,29 +104,66 @@ export default function AnalysisPage() {
       </header>
 
       <section className="py-10 border-b border-rule" aria-labelledby="excel-heading">
-        <div className="rounded-2xl border-2 border-brand bg-[#f6f3fb] p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="max-w-2xl">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-brand font-medium mb-2">
-              Spreadsheet Audit · 7 Worksheets · 793 Live Formulas
-            </p>
-            <h2 id="excel-heading" className="text-2xl text-brand mb-2">
-              Live Excel Calculations &amp; Cross-Reference Workbook
-            </h2>
-            <p className="text-[14px] text-foreground leading-relaxed">
-              Recreates every calculation across all three notebooks using native Excel functions (
-              <code>BETAINV</code>, <code>NORMDIST</code>, <code>TINV</code>, <code>TDIST</code>,{" "}
-              <code>PEARSON</code>, <code>SUMPRODUCT</code>, and 5-year age-band cohort projections),
-              reconciling 31 headline metrics on Tab <code>00_Index_CrossRef</code>.
-            </p>
+        <div className="grid md:grid-cols-2 gap-5">
+          <div className="rounded-2xl border-2 border-brand bg-[#f6f3fb] p-6 flex flex-col justify-between gap-5">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.18em] text-brand font-medium mb-2">
+                Spreadsheet Audit · 7 Worksheets · 793 Live Formulas
+              </p>
+              <h2 id="excel-heading" className="text-xl text-brand mb-2">
+                Live Excel Calculations &amp; Cross-Reference Workbook
+              </h2>
+              <p className="text-[13.5px] text-foreground leading-relaxed">
+                Recreates every calculation across all three notebooks using native Excel functions
+                (<code>BETAINV</code>, <code>NORMDIST</code>, <code>TINV</code>,{" "}
+                <code>TDIST</code>, <code>PEARSON</code>, <code>SUMPRODUCT</code>, and 5-year
+                cohort projections), reconciling 31 headline metrics on{" "}
+                <code>00_Index_CrossRef</code>.
+              </p>
+            </div>
+            <div>
+              <a
+                href={`${BASE}/reports/nzds_calculations_validation.xlsx`}
+                download
+                className="inline-block rounded-full bg-brand text-white px-5 py-2.5 text-xs font-medium hover:bg-brand-dark transition-colors"
+              >
+                Download Excel (.xlsx)
+              </a>
+            </div>
           </div>
-          <div className="shrink-0">
-            <a
-              href={`${BASE}/reports/nzds_calculations_validation.xlsx`}
-              download
-              className="inline-block rounded-full bg-brand text-white px-6 py-3 text-sm font-medium hover:bg-brand-dark transition-colors"
-            >
-              Download Excel (.xlsx)
-            </a>
+
+          <div className="rounded-2xl border border-rule bg-surface p-6 flex flex-col justify-between gap-5">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.18em] text-muted font-medium mb-2">
+                Architecture &amp; ADRs · v2.0
+              </p>
+              <h2 className="text-xl text-brand mb-2">
+                System Architecture &amp; Statistical Design Document
+              </h2>
+              <p className="text-[13.5px] text-foreground leading-relaxed">
+                Covers end-to-end Medallion Delta schemas, SDMX positional filtering, RR3
+                small-cell contracts, Bayesian ADRs, automated CI/PDF verification gates, and the
+                Phase 2 Azure ADLS Gen2 &amp; Stats NZ IDI adoption blueprint.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <a
+                href={`${BASE}/reports/pdf/SYSTEM_DESIGN_DOCUMENT.pdf`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full bg-brand text-white px-5 py-2.5 text-xs font-medium hover:bg-brand-dark transition-colors"
+              >
+                Open Design Doc (PDF)
+              </a>
+              <a
+                href={`${BASE}/reports/html/SYSTEM_DESIGN_DOCUMENT.html`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full border border-rule bg-background px-5 py-2.5 text-xs font-medium text-brand hover:bg-[#f3effa] transition-colors"
+              >
+                Read Web HTML
+              </a>
+            </div>
           </div>
         </div>
       </section>

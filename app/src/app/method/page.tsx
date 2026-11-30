@@ -29,6 +29,22 @@ export default function MethodPage() {
           How each comparison is built, how the standalone Delta Lakehouse (`bronze` → `silver` →
           `gold`) reconciles and extends the official baseline, and the statistical rules enforced.
         </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <a
+            href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/reports/pdf/SYSTEM_DESIGN_DOCUMENT.pdf`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-full bg-brand text-white px-4 py-2 text-xs font-medium hover:bg-brand-dark transition-colors"
+          >
+            System Design Document (PDF)
+          </a>
+          <Link
+            href="/analysis"
+            className="rounded-full border border-rule bg-surface px-4 py-2 text-xs font-medium text-brand hover:bg-[#f3effa] transition-colors"
+          >
+            All reports, notebooks &amp; Excel audit →
+          </Link>
+        </div>
       </header>
 
       <section className="py-10 border-b border-rule space-y-4">

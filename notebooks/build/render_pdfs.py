@@ -22,6 +22,7 @@ from nbconvert import HTMLExporter
 
 BUILD_DIR = Path(__file__).resolve().parent
 NOTEBOOKS_DIR = BUILD_DIR.parent
+DOCS_DIR = NOTEBOOKS_DIR.parent / "docs"
 REPORTS_DIR = NOTEBOOKS_DIR / "reports"
 PDF_OUT_DIR = REPORTS_DIR / "pdf"
 HTML_OUT_DIR = REPORTS_DIR / "html"
@@ -93,8 +94,9 @@ def _latex_to_svg_or_html(tex: str, display: bool) -> str:
         return f'<code class="{cls}">{html.escape(tex.strip())}</code>'
 
 
-def _inline_md(text: str) -> str:
+def _inline_md(text: str, base_dir: Path = REPORTS_DIR) -> str:
     """Convert inline GFM formatting, math ($...$), code (`...`), bold, italic, and links to HTML."""
+    repo_root = NOTEBOOKS_DIR.parent
     # Protect inline code spans first
     code_tokens: list[str] = []
 
@@ -122,7 +124,7 @@ def _inline_md(text: str) -> str:
     # Images ![alt](path) -> embedded base64 PNG
     def repl_img(m: re.Match[str]) -> str:
         alt, rel = html.unescape(m.group(1)), html.unescape(m.group(2))
-        img_path = (REPORTS_DIR / rel).resolve()
+        img_path = (base_dir / rel).resolve()
         if img_path.exists():
             b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
             return f'<figure class="report-fig"><img src="data:image/png;base64,{b64}" alt="{html.escape(alt)}"/><figcaption>{html.escape(alt)}</figcaption></figure>'
@@ -133,12 +135,21 @@ def _inline_md(text: str) -> str:
     # Links [label](href)
     def repl_link(m: re.Match[str]) -> str:
         lbl, href = m.group(1), html.unescape(m.group(2))
-        if href.endswith(".ipynb"):
-            nb_stem = Path(href).stem
-            href = f"../notebooks/{nb_stem}.html"
-        elif href.endswith(".md"):
-            md_stem = Path(href).stem
-            href = f"./{md_stem}.html"
+        if not href.startswith(("http://", "https://", "mailto:", "#")):
+            path_part, sep, frag = href.partition("#")
+            anchor = f"#{frag}" if sep else ""
+            target = (base_dir / path_part).resolve()
+            if target.parent == NOTEBOOKS_DIR and target.suffix == ".ipynb":
+                href = f"../notebooks/{target.stem}.html{anchor}"
+            elif target.parent == REPORTS_DIR and target.suffix == ".md":
+                href = f"./{target.stem}.html{anchor}"
+            elif target == (DOCS_DIR / "DESIGN.md").resolve():
+                href = f"./SYSTEM_DESIGN_DOCUMENT.html{anchor}"
+            elif target == (REPORTS_DIR / "nzds_calculations_validation.xlsx").resolve():
+                href = "../nzds_calculations_validation.xlsx"
+            elif target.is_relative_to(repo_root):
+                rel_posix = target.relative_to(repo_root).as_posix()
+                href = f"https://github.com/ciscoviva-dev/nzds-outcomes-lakehouse/blob/main/{rel_posix}{anchor}"
         return f'<a href="{html.escape(href)}">{lbl}</a>'
 
     text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", repl_link, text)
@@ -158,6 +169,7 @@ def _inline_md(text: str) -> str:
 
 def md_to_standalone_html(md_path: Path) -> str:
     raw = md_path.read_text(encoding="utf-8")
+    bdir = md_path.parent
 
     # Replace display math $$...$$ blocks first
     disp_tokens: list[str] = []
@@ -211,7 +223,7 @@ def md_to_standalone_html(md_path: Path) -> str:
             htxt = m_hdr.group(2)
             if lvl == 1 and title_str == md_path.stem:
                 title_str = re.sub(r"[`*_]", "", htxt)
-            out.append(f"<h{lvl}>{_inline_md(htxt)}</h{lvl}>")
+            out.append(f"<h{lvl}>{_inline_md(htxt, bdir)}</h{lvl}>")
             i += 1
             continue
 
@@ -229,7 +241,7 @@ def md_to_standalone_html(md_path: Path) -> str:
             elif first_q.startswith("[!NOTE]"):
                 alert_cls = "callout callout-note"
                 q_lines[0] = first_q.replace("[!NOTE]", "**Note:**").strip()
-            out.append(f'<div class="{alert_cls}"><p>' + "<br/>".join(_inline_md(ql) for ql in q_lines if ql) + "</p></div>")
+            out.append(f'<div class="{alert_cls}"><p>' + "<br/>".join(_inline_md(ql, bdir) for ql in q_lines if ql) + "</p></div>")
             continue
 
         # Markdown Table
@@ -246,13 +258,13 @@ def md_to_standalone_html(md_path: Path) -> str:
                 t_rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
                 i += 1
             th_html = "".join(
-                f'<th style="text-align:{aligns[idx] if idx < len(aligns) else "left"}">{_inline_md(hc)}</th>'
+                f'<th style="text-align:{aligns[idx] if idx < len(aligns) else "left"}">{_inline_md(hc, bdir)}</th>'
                 for idx, hc in enumerate(hdr_cells)
             )
             tb_html = []
             for rcells in t_rows:
                 tds = "".join(
-                    f'<td style="text-align:{aligns[idx] if idx < len(aligns) else "left"}">{_inline_md(rc)}</td>'
+                    f'<td style="text-align:{aligns[idx] if idx < len(aligns) else "left"}">{_inline_md(rc, bdir)}</td>'
                     for idx, rc in enumerate(rcells)
                 )
                 tb_html.append(f"<tr>{tds}</tr>")
@@ -268,10 +280,10 @@ def md_to_standalone_html(md_path: Path) -> str:
                 s_item = lines[i].strip()
                 m_li = re.match(r"^([-*]|\d+\.)\s+(.*)$", s_item)
                 if m_li:
-                    items.append(_inline_md(m_li.group(2)))
+                    items.append(_inline_md(m_li.group(2), bdir))
                     i += 1
                 elif lines[i].startswith("  ") and items:
-                    items[-1] += "<br/>" + _inline_md(s_item)
+                    items[-1] += "<br/>" + _inline_md(s_item, bdir)
                     i += 1
                 else:
                     break
@@ -290,7 +302,7 @@ def md_to_standalone_html(md_path: Path) -> str:
         ):
             p_lines.append(lines[i].strip())
             i += 1
-        out.append(f"<p>{_inline_md(' '.join(p_lines))}</p>")
+        out.append(f"<p>{_inline_md(' '.join(p_lines), bdir)}</p>")
 
     body_html = "\n".join(out)
     return f"""<!DOCTYPE html>
@@ -469,13 +481,19 @@ def render_all() -> None:
 
     pdf_jobs: list[tuple[Path, Path, bool]] = []
 
-    # 1. Render all 4 Markdown reports -> HTML + A4 Portrait PDF
-    for md_file in sorted(REPORTS_DIR.glob("*.md")):
+    # 1. Render all Markdown reports + System Design Document -> HTML + A4 Portrait PDF
+    md_sources = list(sorted(REPORTS_DIR.glob("*.md")))
+    design_doc = DOCS_DIR / "DESIGN.md"
+    if design_doc.exists():
+        md_sources.append(design_doc)
+
+    for md_file in md_sources:
+        stem_out = "SYSTEM_DESIGN_DOCUMENT" if md_file.name == "DESIGN.md" else md_file.stem
         h_str = md_to_standalone_html(md_file)
-        h_out = HTML_OUT_DIR / f"{md_file.stem}.html"
+        h_out = HTML_OUT_DIR / f"{stem_out}.html"
         h_out.write_text(h_str, encoding="utf-8")
         shutil.copy2(h_out, pub_html / h_out.name)
-        pdf_jobs.append((h_out, PDF_OUT_DIR / f"{md_file.stem}.pdf", False))
+        pdf_jobs.append((h_out, PDF_OUT_DIR / f"{stem_out}.pdf", False))
 
     # 2. Render all 3 executed Jupyter notebooks -> HTML + A4 Landscape PDF (wide stdout tables fit cleanly!)
     for nb_file in sorted(NOTEBOOKS_DIR.glob("*.ipynb")):

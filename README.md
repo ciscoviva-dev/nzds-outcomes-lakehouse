@@ -3,6 +3,7 @@
 > **Disclaimer & Crown Data Attribution:** Independent open-source data-engineering and statistical prototype built on published **NZ Disability Strategy 2026–2030** baseline data and **Stats NZ Open Data (`CC BY 4.0`)**. Not an official publication of Whaikaha – Ministry of Disabled People. Code is licensed under **MIT** so public-sector teams can freely adopt, fork, or adapt any component.
 
 - **Live WCAG 2.2 AA Explorer & Reports:** [`https://ciscoviva-dev.github.io/nzds-outcomes-lakehouse/`](https://ciscoviva-dev.github.io/nzds-outcomes-lakehouse/)
+- **System & Statistical Design Document (`v2.0`):** [`docs/DESIGN.md`](./docs/DESIGN.md) ([A4 PDF](./notebooks/reports/pdf/SYSTEM_DESIGN_DOCUMENT.pdf))
 - **Validation Guide (`Issues 1–7`):** [`notebooks/reports/00_biggest_issues_validation_guide.md`](./notebooks/reports/00_biggest_issues_validation_guide.md) ([A4 PDF](./notebooks/reports/pdf/00_biggest_issues_validation_guide.pdf))
 - **Live 793-Formula Excel Audit Workbook:** [`notebooks/reports/nzds_calculations_validation.xlsx`](./notebooks/reports/nzds_calculations_validation.xlsx)
 
@@ -98,6 +99,8 @@ npm run dev
 ├── .github/workflows/
 │   ├── ci-deploy-pages.yml          # Push/PR test suite + PDF render + GitHub Pages deploy
 │   └── scheduled-data-refresh.yml   # Monthly / manual Stats NZ API refresh -> automated PR
+├── docs/
+│   └── DESIGN.md                    # Canonical System Architecture & Statistical Design Doc (ADRs + Phase 2)
 ├── pipeline/                        # Standalone Python + Delta Lakehouse (bronze/silver/gold)
 │   ├── nzds_pipeline/               # Connectors, ANSI SQL transforms, catalog & JSON exporter
 │   ├── lakehouse/                   # Committed Delta tables (5.9 MB) for instant offline runs

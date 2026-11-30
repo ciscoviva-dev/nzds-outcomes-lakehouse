@@ -58,12 +58,21 @@ for name, expected_figs in FIG_MAP.items():
     )
     assert len(errs) == 0 and len(unexecuted) == 0 and not missing_analysis and has_summary_sections and png_idx == len(expected_figs)
 
-for rfile in sorted(REPORTS_DIR.glob("*.md")):
+REPO_ROOT = NOTEBOOKS_DIR.parent
+md_check_files = list(sorted(REPORTS_DIR.glob("*.md"))) + [
+    REPO_ROOT / "docs" / "DESIGN.md",
+    REPO_ROOT / "specs" / "README.md",
+    REPO_ROOT / "README.md",
+]
+for rfile in md_check_files:
+    if not rfile.exists():
+        continue
     txt = rfile.read_text(encoding="utf-8")
     for link in re.findall(r"\]\((\.[^)#]+)", txt):
-        assert (REPORTS_DIR / link).exists(), f"Broken link in {rfile.name}: {link}"
-    for fig in re.findall(r"`(figures/[^`]+\.png)`", txt):
-        assert (REPORTS_DIR / fig).exists(), f"Missing figure in {rfile.name}: {fig}"
+        assert (rfile.parent / link).exists(), f"Broken link in {rfile.relative_to(REPO_ROOT)}: {link}"
+    if rfile.parent == REPORTS_DIR:
+        for fig in re.findall(r"`(figures/[^`]+\.png)`", txt):
+            assert (REPORTS_DIR / fig).exists(), f"Missing figure in {rfile.name}: {fig}"
 
 xlsx_path = REPORTS_DIR / "nzds_calculations_validation.xlsx"
 assert xlsx_path.exists(), "Missing nzds_calculations_validation.xlsx"
