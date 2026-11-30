@@ -151,8 +151,8 @@ $$\kappa_{\text{HDS}} = \frac{17.0\%}{\text{ImpliedShare}_{2025,\text{P50}}} = \
 #### Step-by-Step Numerical Check — `85+` and `All ages (5+)` (`P50` Median Projection)
 1. **`85+` Cohort (`2025 → 2051`):**
    - 2023 Census `85+` prevalence: $\hat{\pi}_{\text{NZ},85+} = \mathbf{35.246\%}$ (`35.25%`).
-   - `2025 P50` total `85+` population $= 65{,}200 \implies \widehat{D}_{85+,2025} = 65{,}200 \times 0.352458 = \mathbf{22{,}980}$ (HDS-calibrated: $22{,}980 \times 2.4148 = \mathbf{55{,}491}$).
-   - `2051 P50` total `85+` population $= 178{,}600 \implies \widehat{D}_{85+,2051} = 178{,}600 \times 0.352458 = \mathbf{62{,}949}$ (HDS-calibrated: $\mathbf{152{,}008}$).
+   - `2025 P50` total `85+` population $= 65{,}200 \implies \widehat{D}_{85+,2025} = 65{,}200 \times 0.352458 = \mathbf{22{,}980}$ *(HDS flat scalar omitted on age-specific rows: multiplying `35.25%` by the all-ages `2.415×` factor would imply an age-inconsistent `85.1%` prevalence)*.
+   - `2051 P50` total `85+` population $= 178{,}600 \implies \widehat{D}_{85+,2051} = 178{,}600 \times 0.352458 = \mathbf{62{,}949}$.
    - **Growth check:** $\frac{62{,}949 - 22{,}980}{22{,}980} = \frac{39{,}969}{22{,}980} = \mathbf{+173.93\%}$ (**nearly triples**!).
 2. **All Ages `5+` (`2025 → 2030 → 2051`):**
    - `2025 P50`: $\widehat{D}_{5+,2025} = \mathbf{352{,}144}$ out of $5{,}005{,}200$ (`7.04%`; HDS-calibrated $\mathbf{850{,}348}$).
@@ -179,8 +179,8 @@ $$\kappa_{\text{HDS}} = \frac{17.0\%}{\text{ImpliedShare}_{2025,\text{P50}}} = \
 | **All ages (5+)** | 2030 | 5,269,800 | **384,284** (`[375.5k, 393.6k]`) | **927,959** | 7.29% |
 | **All ages (5+)** | 2040 | 5,756,200 | **444,247** (`[424.9k, 465.1k]`) | **1,072,756** | 7.72% |
 | **All ages (5+)** | 2051 | 6,239,400 | **500,411** (`[464.5k, 537.1k]`) | **1,208,379** | 8.02% |
-| **Ages 65–84** | 2025 → 2051 | 802.5k → 1,197.2k | **113,478 → 178,861 (`+57.6%`)** | **274,024 → 431,909** | 14.14% → 14.94% |
-| **Ages 85+** | 2025 → 2051 | 65.2k → 178.6k | **22,980 → 62,949 (`+173.9%`)** | **55,491 → 152,008** | 35.25% |
+| **Ages 65–84** | 2025 → 2051 | 802.5k → 1,197.2k | **113,478 → 178,861 (`+57.6%`)** | *N/A (all-ages scalar only)* | 14.14% → 14.94% |
+| **Ages 85+** | 2025 → 2051 | 65.2k → 178.6k | **22,980 → 62,949 (`+173.9%`)** | *N/A (all-ages scalar only)* | 35.25% |
 
 ![Pre-PPNHI HQSC Baseline and Stochastic 2024-2053 Demand Fan](./figures/nb03_fig3_hqsc_quarterly_and_poppr_fan.png)
 

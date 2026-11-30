@@ -32,7 +32,7 @@ WITH upstream_candidates AS (
         value AS upstream_value,
         provenance
     FROM silver_hlfs
-    WHERE indicator = 'Median weekly income from wages and salaries (HLFS 2017–2025)'
+    WHERE indicator = 'Median weekly income from wages and salaries (HLFS annual)'
       AND date = '2025'
       AND age IN ('15-64 years', '15 years and over')
 ),

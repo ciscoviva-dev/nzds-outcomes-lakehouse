@@ -16,7 +16,8 @@ Official disability monitoring in Aotearoa New Zealand faces three structural st
 Notebook 02 implements three purpose-built Bayesian models to resolve these issues, establishing that:
 - **Empirical-Bayes partial pooling** shrinks noisy South Island Pacific disabled employment outliers by **`−11.5 pp` in Nelson** and **`−10.3 pp` in Marlborough**, while confirming high-precision urban gaps in **Wellington (`−29.0 pp`, $P = 0.972$ worse than NZ)** and **Auckland (`−27.6 pp`, $P = 0.842$)**.
 - **The national damp-housing gap widened by `+1.86 pp`** (`+6.17 pp` in 2018 $\to$ `+8.03 pp` in 2023; `95% HDI [+1.59, +2.13]`, $P(\text{worsened}) = 1.0000$), with **10 of 16 regions** exceeding $95\%$ posterior probability of widening (Marlborough just misses at $P = 0.946$).
-- **RR3 measurement-error marginalisation** widens 95% credible intervals by **`+0.9%` to `+1.9%`** on small regional NZSL counts ($y_{\text{obs}} = 24\text{–}60$), and **conjugate Student-$t$ trend regression** estimates an **`83.1%` posterior probability** that the nominal dollar hourly wage gap widened over `2017–2026` (`slope = −$0.098/hr/yr`).
+- **RR3 measurement-error marginalisation** (using Stats NZ's exact probability-conserving `{1/3, 2/3, 1, 2/3, 1/3}` kernel) widens 95% credible intervals by **`+1.2%` to `+2.6%`** on small regional NZSL counts ($y_{\text{obs}} = 24\text{–}60$, and **`+8.9%`** at $y = 6$).
+- **Conjugate Student-$t$ trend regression (`2017–2026`)** separates nominal inflation from real pay parity: on an **inflation-free relative `%` basis**, the `15–64` hourly wage gap moved from `−12.3%` to `−7.4%` (`slope = +0.076 pp/yr`, `P(widening) = 0.412`), whereas un-deflated nominal dollars (`slope = −$0.098/hr/yr`, `P = 0.831`) are mechanically stretched by `+46.7%` economy-wide wage inflation.
 
 ---
 
@@ -178,11 +179,11 @@ Overall housing dampness in New Zealand actually *fell* between 2018 and 2023 as
 ### A. Mathematical Specification & Worked Validation
 
 #### Part 3A: Exact Discrete RR3 Convolution Likelihood
-Stats NZ's Random Rounding to Base 3 (RR3) maps an unobserved true integer count $y_{\text{true}} \in \mathbb{N}_0$ to a published multiple of three $y_{\text{obs}} \in 3\mathbb{N}_0$ with transition kernel:
+Stats NZ's Random Rounding to Base 3 (RR3) maps an unobserved true integer count $y_{\text{true}} \in \mathbb{N}_0$ to a published multiple of three $y_{\text{obs}} \in 3\mathbb{N}_0$ with probability-conserving transition kernel:
 
-$$K(y_{\text{obs}} \mid y_{\text{true}}) = \begin{cases} 1, & |y_{\text{obs}} - y_{\text{true}}| = 0 \;\text{and}\; y_{\text{obs}} \equiv 0 \pmod 3 \\[4pt] \tfrac{2}{3}, & |y_{\text{obs}} - y_{\text{true}}| = 1 \;\text{and}\; y_{\text{obs}} \equiv 0 \pmod 3 \\[4pt] \tfrac{1}{6}, & |y_{\text{obs}} - y_{\text{true}}| = 2 \;\text{and}\; y_{\text{obs}} \equiv 0 \pmod 3 \\[4pt] 0, & \text{otherwise.} \end{cases}$$
+$$K(y_{\text{obs}} \mid y_{\text{true}}) = \begin{cases} 1, & |y_{\text{obs}} - y_{\text{true}}| = 0 \;\text{and}\; y_{\text{obs}} \equiv 0 \pmod 3 \\[4pt] \tfrac{2}{3}, & |y_{\text{obs}} - y_{\text{true}}| = 1 \;\text{and}\; y_{\text{obs}} \equiv 0 \pmod 3 \\[4pt] \tfrac{1}{3}, & |y_{\text{obs}} - y_{\text{true}}| = 2 \;\text{and}\; y_{\text{obs}} \equiv 0 \pmod 3 \\[4pt] 0, & \text{otherwise.} \end{cases}$$
 
-> **Unbiasedness & Variance Check:** Suppose $y_{\text{true}} = 25 = 3(8) + 1$. Under RR3, $y_{\text{obs}} = 24$ with probability $\frac{2}{3}$ and $y_{\text{obs}} = 27$ with probability $\frac{1}{3}$ (note $|27-25|=2$ from above in forward RR3; conversely, given observed $y_{\text{obs}} = 24$, the five compatible latent integers $y_{\text{true}} \in \{22, 23, 24, 25, 26\}$ have likelihood weights $\{1/6, 2/3, 1, 2/3, 1/6\}$). Marginalising over $y_{\text{true}}$ yields the exact RR3-aware posterior density on $\theta \in (0, 1)$ under a $\text{Uniform}(0, 1)$ prior:
+> **Unbiasedness & Variance Check:** Suppose $y_{\text{true}} = 25 = 3(8) + 1$. Under Stats NZ RR3, $y_{\text{obs}} = 24$ ($d = 1$) with probability $\frac{2}{3}$ and $y_{\text{obs}} = 27$ ($d = 2$) with probability $\frac{1}{3}$ ($\frac{2}{3} + \frac{1}{3} = 1$, unbiased since $\frac{2}{3}(-1) + \frac{1}{3}(+2) = 0$). Conversely, given observed $y_{\text{obs}} = 24$, the five compatible latent integers $y_{\text{true}} \in \{22, 23, 24, 25, 26\}$ have exact likelihood weights $\{1/3, 2/3, 1, 2/3, 1/3\}$ (normalized posterior mixture weights $\{1/9, 2/9, 3/9, 2/9, 1/9\}$ with rounding variance $4/3$). Marginalising over $y_{\text{true}}$ yields the exact RR3-aware posterior density on $\theta \in (0, 1)$ under a $\text{Uniform}(0, 1)$ prior:
 > $$p_{\text{RR3}}(\theta \mid y_{\text{obs}}, n_{\text{obs}}) \propto \sum_{y_t = \max(0, y_{\text{obs}}-2)}^{y_{\text{obs}}+2} K(y_{\text{obs}} \mid y_t) \binom{n_{\text{obs}}}{y_t} \theta^{y_t}(1 - \theta)^{n_{\text{obs}} - y_t}$$
 
 #### Part 3B: Conjugate Normal–Inverse-Gamma / Student-$t$ Trend Regression (`2017–2026`)
@@ -207,16 +208,16 @@ Observed HLFS gaps (`2017–2026`): $\mathbf{y} = [-3.01, -1.98, -1.57, -2.00, -
 
 ### B. Technical Findings
 
-#### RR3 Credible-Interval Inflation (2023 Disabled NZSL Speakers, Smallest 5 Regions)
+#### RR3 Credible-Interval Inflation (2023 Disabled NZSL Speakers, Smallest 5 Regions — Exact `1/3` Kernel)
 
 | Region | Rounded Count $y_{\text{obs}}$ | Stated Pop $n_{\text{obs}}$ | Naive Beta 95% Width (pp) | RR3-Aware 95% Width (pp) | Width Inflation (%) |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| West Coast Region | 24 | 2,628 | 0.739 | 0.754 | **+2.0%** |
-| Marlborough Region | 33 | 3,318 | 0.683 | 0.693 | **+1.5%** |
-| Gisborne Region | 36 | 3,651 | 0.648 | 0.657 | **+1.4%** |
-| Tasman Region | 42 | 3,498 | 0.728 | 0.737 | **+1.2%** |
-| Nelson Region | 60 | 3,663 | 0.827 | 0.834 | **+0.9%** |
-| *Benchmark small cell ($y = 6$)* | 6 | 2,628 | 0.389 | 0.416 | **+6.8%** |
+| West Coast Region | 24 | 2,628 | 0.739 | 0.758 | **+2.6%** |
+| Marlborough Region | 33 | 3,318 | 0.683 | 0.696 | **+1.9%** |
+| Gisborne Region | 36 | 3,651 | 0.648 | 0.660 | **+1.8%** |
+| Tasman Region | 42 | 3,498 | 0.728 | 0.740 | **+1.6%** |
+| Nelson Region | 60 | 3,663 | 0.827 | 0.837 | **+1.2%** |
+| *Benchmark small cell ($y = 6$)* | 6 | 2,628 | 0.389 | 0.424 | **+8.9%** |
 
 ![Bayesian Student-t Wage Gap Trend and Posterior Slope Density](./figures/nb02_fig3_wage_gap_student_t_posterior.png)
 
@@ -224,8 +225,8 @@ Observed HLFS gaps (`2017–2026`): $\mathbf{y} = [-3.01, -1.98, -1.57, -2.00, -
 
 ### C. Plain-English Explainer
 
-- **RR3 Rounding Uncertainty:** Because Stats NZ rounds small counts to multiples of 3 to protect privacy, a published count of `24` NZSL speakers on the West Coast could actually be `22`, `23`, `24`, `25`, or `26`. Accounting for that extra fuzziness widens our uncertainty band by `~2%` at `y = 24` (and by `15%–40%` when `y = 3` or `6`), preventing false precision on small-cell counts.
-- **10-Year Wage Trend:** A traditional "$p$-value test" looks at 10 years of wage gaps, sees $p = 0.34$ (two-sided), and says *"no statistically significant trend."* Bayesian regression instead answers the actual policy question directly: given the data, there is an **`83.1%` probability** that the dollar gap per hour drifted wider (`−\$0.10/hr` per year), largely because disabled workers' wages lagged behind inflation in `2022–2023` (`−\$4.49/hr`) before partially catching up in `2024–2026` (`−\$2.65/hr`).
+- **RR3 Rounding Uncertainty:** Because Stats NZ rounds small counts to multiples of 3 to protect privacy, a published count of `24` NZSL speakers on the West Coast could actually be `22`, `23`, `24`, `25`, or `26`. Accounting for that extra fuzziness widens our uncertainty band by `+2.6%` at `y = 24` and by `+8.9%` at `y = 6`, preventing false precision on small-cell counts.
+- **10-Year Wage Trend (Avoiding Money Illusion):** Looking only at un-deflated dollars per hour (`−\$0.098/hr/yr`, `P = 0.831`) creates an illusion of widening because economy-wide nominal wages grew `+46.7%` (`\$24.51 → \$35.96/hr`) over `2017–2026`. Measuring the **inflation-free relative percentage gap** (`−12.3%` in 2017 → `−7.4%` in 2026; slope `+0.076 pp/yr`, `P(widening) = 0.412`, `P(narrowing) = 0.588`) shows no structural widening over the decade—just a sharp temporary inflation squeeze in `2022–2023` (`−15.1%`) followed by recovery.
 
 ### D. Stakeholder "So What?"
 

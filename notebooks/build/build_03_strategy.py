@@ -324,7 +324,7 @@ print(hqsc_piv.groupby("setting")["gap_pp"].agg(quarters="count", mean_gap="mean
 nat_proj = proj.query("flow_id == 'POPPR_NAT_007'").copy()
 nat_proj["year_int"] = nat_proj["year"].astype(int)
 
-# Also compute HDS-calibrated national headcount (scaling 2025 Census WGSS 7.04% -> HDS 17.0% overall ratio = 2.415x)
+# Also compute HDS-calibrated national headcount ONLY for All ages (5+) (applying a flat 2.415x scalar to 85+ would imply 85.1% disabled, which is age-inconsistent)
 hds_scale = 17.0 / float(nat_proj.query("year == '2025' and scenario == 'P50' and life_stage == 'All ages (5+)'")["implied_disabled_share_pct"].iloc[0])
 fan_bounds = (
     nat_proj.query("year in ['2025', '2030', '2040', '2051'] and life_stage in ['All ages (5+)', '65-84 years', '85 years and over']")
@@ -333,14 +333,18 @@ fan_bounds = (
 )
 p50_share = nat_proj.query("scenario == 'P50' and year in ['2025', '2030', '2040', '2051']")[["life_stage", "year", "implied_disabled_share_pct"]]
 milestones = fan_bounds.merge(p50_share, on=["life_stage", "year"]).sort_values(["life_stage", "year"])
-milestones["hds_calibrated_P50"] = (milestones["P50"] * hds_scale).round(0).astype(int)
-print(f"\\nNational Disability Projections (Census WGSS P05/P50/P95 + HDS {hds_scale:.2f}x calibrated P50):")
+milestones["hds_calibrated_P50"] = np.where(
+    milestones["life_stage"] == "All ages (5+)",
+    (milestones["P50"] * hds_scale).round(0).astype(int).astype(str),
+    "N/A (all-ages only)",
+)
+print(f"\\nNational Disability Projections (Census WGSS P05/P50/P95 + All-ages HDS {hds_scale:.2f}x calibrated P50):")
 print(milestones[["life_stage", "year", "P05", "P50", "P95", "hds_calibrated_P50", "implied_disabled_share_pct"]].to_string(index=False))"""
     ),
     new_markdown_cell(
         """**Pre-PPNHI Health Baseline & Ageing Demand Findings (with Modelling Caveats):**
 * **Persistent Clinical Involvement Gaps (`2020 Q3 – 2025 Q2`):** Filtering strictly to `Quarter` survey waves (excluding pooled annual rollups), disabled adults consistently report lower involvement in treatment decisions across **Hospital Inpatient stays (`20` quarters, `mean −12.70 pp`; `−9.6 pp` in `2025 Q2`)**, **Primary Care GP visits (`20` quarters, `mean −6.09 pp`; `−5.4 pp` in `2025 Q2`)**, and **Hospital Outpatient clinics (`8` quarters since `2023 Q3`, `mean −5.81 pp`; `−6.9 pp` in `2025 Q2`)**. This establishes a pre-intervention baseline for **Health Actions 1, 2, and 5 (PPNHI)** *(note: quarterly survey series confirm the persistent gap; attributing that gap specifically to missing NHI accessibility flags is the policy mechanism PPNHI will test prospectively)*.
-* **Demographic Demand Surge (`2025 → 2051`):** Driven by rapid ageing, the **Census WGSS high-need disabled population** grows from **`352,144` (`2025`) → `384,284` (`2030`) → `500,411` (`2051`, `P05–P95 [464,518, 537,144]`, `+42.1%`)**—corresponding to **`~850,348` (`2025`) → `~927,959` (`2030`) → `~1,208,379` (`2051`)** under the broader **HDS (`17%`) scalar calibration**. Critically, the **`85+` disabled cohort nearly triples (`+173.9%`)** from `22,980` (`2025`) to `62,949` (`2051`). *(Modelling note: projections hold 2023 age-specific disability rates constant to isolate pure demographic ageing, and the `P05–P95` fan captures Stats NZ demographic uncertainty rather than future morbidity compression/expansion.)*"""
+* **Demographic Demand Surge (`2025 → 2051`):** Driven by rapid ageing, the **Census WGSS high-need disabled population** grows from **`352,144` (`2025`) → `384,284` (`2030`) → `500,411` (`2051`, `P05–P95 [464,518, 537,144]`, `+42.1%`)**—corresponding to **`~850,348` (`2025`) → `~927,959` (`2030`) → `~1,208,379` (`2051`)** under the broader **HDS (`17%`) all-ages scalar calibration** *(restricted strictly to `All ages (5+)`, because applying a flat `2.415×` scalar to `85+` where WGSS prevalence is already `35.25%` would imply an age-inconsistent `85.1%` prevalence)*. Critically, the **`85+` Census-WGSS disabled cohort nearly triples (`+173.9%`)** from `22,980` (`2025`) to `62,949` (`2051`). *(Modelling note: projections hold 2023 age-specific disability rates constant to isolate pure demographic ageing, and the `P05–P95` fan captures Stats NZ demographic uncertainty rather than future morbidity compression/expansion.)*"""
     ),
     new_code_cell(
         """fig, axes = plt.subplots(1, 2, figsize=(14.4, 5.2))

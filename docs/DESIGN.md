@@ -27,7 +27,7 @@ Public monitoring of the **New Zealand Disability Strategy 2026–2030** faces f
 ### Constitutional Design Invariants
 All components enforce five non-negotiable invariants (see [`specs/memory/constitution.md`](../specs/memory/constitution.md)):
 - **C1 — WCAG 2.2 Level AA by Construction:** Automated contrast (`4.5:1` text, `3.0:1` non-text), keyboard, live-region, and heading-hierarchy audits (`a11y_audit.py`) block every build.
-- **C2 — Statistical Fidelity (Zero Fabrication):** Never impute or zero-fill suppressed (`'S'`) cells; enforce exact bijection `(value IS NULL) ⇔ (suppression = 'S')`; never fabricate synthetic confidence intervals on full-enumeration Census counts.
+- **C2 — Statistical Fidelity (Zero Fabrication):** Never impute or zero-fill suppressed (`'S'`) cells; enforce exact bijection `(value IS NULL) ⇔ (suppression = 'S')`; never fabricate finite-population design confidence intervals on full-enumeration Census counts in the explorer (while clearly labelling `Beta(1+y, 1+n-y)` intervals in the Bayesian notebooks as *superpopulation model-based credible intervals*).
 - **C3 — Zero-JVM Cloud Portability:** Identical Python + ANSI `.sql` code runs against local disk (`./pipeline/lakehouse`) or Azure ADLS Gen2 (`abfss://`) via `LAKEHOUSE_URI`.
 - **C4 — Cross-Verified Analytical Reproducibility:** Every headline number must reconcile across Python Lakehouse SQL, executed Jupyter `stdout`, companion $\LaTeX$ derivations, and a `793`-formula `.xlsx` audit workbook before HTML/PDF rendering proceeds.
 - **C5 — Zero-Backend Static Delivery:** Pre-indexed JSON bundles and static HTML/PDF exports eliminate runtime database servers, API-key exposure, and query-injection surfaces.
@@ -105,8 +105,8 @@ flowchart TB
 - **Context:** The analytical suite requires hierarchical regional shrinkage (`NB02 §2`), longitudinal Census Difference-in-Disparities (`NB02 §3`), discrete RR3 measurement-error propagation (`NB02 §4A`), 10-year wage trend inference (`NB02 §4B`), and Rothman additive interaction contrasts (`NB03 §2`)—all executable deterministically in CI in `< 30 seconds` without C++ compiler toolchains (`PyMC` / `CmdStan`).
 - **Decision:** Use exact conjugate and semi-analytic Bayesian formulations in `scipy` + `numpy`:
   - **Empirical-Bayes Beta-Binomial (`Type-II MLE`):** Maximises $\sum_r [\ln B(\alpha_0+y_r, \beta_0+n_r-y_r) - \ln B(\alpha_0, \beta_0)]$ via Nelder–Mead, yielding exact conjugate regional posteriors $\text{Beta}(\hat{\alpha}_0 + y_r, \hat{\beta}_0 + n_r - y_r)$. *(Trade-off documented inline: Conditioning on point estimates $(\hat{\alpha}_0, \hat{\beta}_0)$ slightly narrows 95% HDIs relative to full hyperprior MCMC; Phase 2 can optionally add hierarchical hyperpriors when disaggregating to 67 Territorial Authorities.)*
-  - **RR3 Discrete Convolution:** Marginalises exact Binomial likelihoods over $y_{\text{true}} \in \{\max(0, y_{\text{obs}}-2), \dots, y_{\text{obs}}+2\}$ with Stats NZ's exact forward transition weights $\{1/6, 2/3, 1, 2/3, 1/6\}$ on a 6,000-point grid (cross-checked analytically via the Law of Total Variance in Excel).
-  - **Normal–Inverse-Gamma / Student-$t_{T-2}$ Linear Regression:** Exact analytical marginalisation of $\sigma^2$ under Jeffreys prior $p(\beta, \sigma^2) \propto 1/\sigma^2$ yields a closed-form $t_8$ slope posterior.
+  - **RR3 Discrete Convolution:** Marginalises exact Binomial likelihoods over $y_{\text{true}} \in \{\max(0, y_{\text{obs}}-2), \dots, y_{\text{obs}}+2\}$ with Stats NZ's exact probability-conserving forward transition weights $\{1/3, 2/3, 1, 2/3, 1/3\}$ (variance $4/3$) on a 6,000-point grid (cross-checked analytically via the Law of Total Variance in Excel).
+  - **Normal–Inverse-Gamma / Student-$t_{T-2}$ Linear Regression:** Exact analytical marginalisation of $\sigma^2$ under Jeffreys prior $p(\beta, \sigma^2) \propto 1/\sigma^2$ yields a closed-form $t_8$ slope posterior—evaluated on **both** un-deflated nominal `$/hr` and inflation-free relative `%` wage gaps to prevent nominal inflation confounding.
 
 ### ADR-005: Dependency-Free OpenXML (`.xlsx`) Formula Audit & Offline SVG Math PDFs
 - **Context:** Policy reviewers validate calculations in Excel and share A4 PDFs via email, while CI must prevent narrative/spreadsheet drift without relying on external CDNs (which fail behind corporate firewalls) or desktop Excel COM automation.
@@ -126,17 +126,17 @@ flowchart TB
 
 ### 4.1 Layer Inventory (`pipeline/lakehouse/`)
 
-| Layer | Delta Table | Rows (`v2`) | Primary / Upsert Key | Purpose |
+| Layer | Delta Table | Rows (`v3`) | Primary / Upsert Key | Purpose |
 | :--- | :--- | ---: | :--- | :--- |
-| **Bronze** | `whaikaha_baseline` | 7,453 | Full-refresh overwrite | Raw dual-arm official NZDS CSV observations + `'S'` flags |
-| **Bronze** | `moh_nzhs_raw` | 12 | Full-refresh overwrite | MoH NZHS reference rates for cross-source reconciliation |
-| **Bronze** | `stats_nz_hlfs_raw` | 180 | Full-refresh overwrite | Raw SDMX observations for `INC_INC_012` & `INC_INC_016` (`2017–2026`) |
-| **Bronze** | `stats_nz_census_raw` | ~118k | Full-refresh overwrite | Raw SDMX counts across 11 Census `CEN23_*` cubes (`21` geos) |
-| **Bronze** | `stats_nz_age_prev_raw` | 756 | Full-refresh overwrite | `CEN23_HAD_029` 5-year age disability & stated counts (`5–9`..`90+`) |
-| **Bronze** | `stats_nz_poppr_raw` | 15,876 | Full-refresh overwrite | `POPPR_NAT_007` (`P05/P50/P95`) & `POPPR_SUB_014` (`LOW/MED/HIGH`) |
-| **Bronze** | `meta_dimensions` / `meta_codelists` | 98 / 1,420 | Full-refresh overwrite | Parsed SDMX DSD dimension positions & canonical code labels |
+| **Bronze** | `whaikaha_baseline` | 8,930 | Full-refresh overwrite | Raw official NZDS CSV observations (7,453 dual-arm + 1,477 single-arm) |
+| **Bronze** | `moh_nzhs_raw` | 6 | Full-refresh overwrite | Local MoH NZHS sample fixture (`moh_nzhs_sample.csv`) for reconciliation |
+| **Bronze** | `stats_nz_hlfs_raw` | 1,080 | Full-refresh overwrite | Raw SDMX observations for `INC_INC_012` & `INC_INC_016` (`2017–2026`) |
+| **Bronze** | `stats_nz_census_raw` | 128,976 | Full-refresh overwrite | Raw SDMX counts across 11 Census `CEN23_*` cubes (`21` geos) |
+| **Bronze** | `stats_nz_age_prev_raw` | 612 | Full-refresh overwrite | `CEN23_HAD_029` 5-year age disability & stated counts (`5–9`..`85+`) |
+| **Bronze** | `stats_nz_poppr_raw` | 7,956 | Full-refresh overwrite | `POPPR_NAT_007` (`P05/P50/P95`) & `POPPR_SUB_014` (`LOW/MED/HIGH`) |
+| **Bronze** | `meta_dimensions` / `meta_codelists` | 96 / 3,282 | Full-refresh overwrite | Parsed SDMX DSD dimension positions & canonical code labels |
 | **Silver** | `excluded_indicators` | 5 | Full-refresh overwrite | Single-arm baseline indicators documented on `/method` |
-| **Silver** | `hlfs_income` | 180 | Derived SQL view/table | Decoded HLFS weekly wage, transfer, and hourly earnings series |
+| **Silver** | `hlfs_income` | 180 | Derived SQL view/table | Decoded HLFS weekly wage, transfer, and hourly earnings series (`2017–2026`) |
 | **Silver** | `census_rates` | 53,400 | Derived SQL view/table | Paired numerators & `"Total stated"` denominators + RR3 `'S'` rule |
 | **Silver** | `observations` | 61,033 | Pre-merge staging | Unified canonical schema across baseline + extended tiers |
 | **Gold** | **`outcomes_mart`** | **61,033** | 12-column `OUTCOMES_MART_KEYS` | Canonical analytics & dashboard mart (`47,949` populated, `13,084` `'S'`) |
@@ -165,7 +165,7 @@ flowchart TB
 | `denominator_count` | `float64` | Yes | `"Total stated"` count $n \ge 20$ on Census rows; `NULL` on surveys |
 | `value` | `float64` | Yes | Published rate/dollar value; **`NULL` iff `suppression = 'S'`** |
 | `low`, `high` | `float64` | Yes | Published 95% CI bounds on sample surveys; `NULL` on full Census |
-| `suppression` | `string` | Yes | `'S'` when confidentialised or $n < 20$; `''` / `NULL` otherwise |
+| `suppression` | `string` | No | `'S'` when confidentialised (`6,368` `'c'` + `109` baseline) or $n < 20$ (`6,607`); `''` otherwise |
 
 ---
 

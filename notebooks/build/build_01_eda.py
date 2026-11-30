@@ -1,4 +1,4 @@
-"""Build and execute 01_nzds_exploratory_data_analysis.ipynb against gold/outcomes_mart (Delta v2)."""
+"""Build and execute 01_nzds_exploratory_data_analysis.ipynb against gold/outcomes_mart (Delta v3)."""
 
 import asyncio
 import sys
@@ -335,7 +335,7 @@ reg_matrix = pd.concat(reg_frames, axis=1).sort_values("Employed (15+)")
 # 2. HLFS 2017-2026 Median Hourly Earnings (15-64 years)
 hourly = (
     df.query(
-        "indicator == 'Median hourly earnings from wages and salaries (HLFS 2017–2025)' "
+        "indicator == 'Median hourly earnings from wages and salaries (HLFS annual)' "
         "and age == '15-64 years'"
     )
     .pivot(index="date", columns="disability_status", values="value")

@@ -10,7 +10,7 @@ Each claim below points to:
 
 > [!IMPORTANT]
 > **How to validate in Excel or Jupyter:**
-> - **Excel (live formulas):** open [`nzds_calculations_validation.xlsx`](./nzds_calculations_validation.xlsx). Tab `00_Index_CrossRef` reconciles 21 headline metrics via live Excel formulas (`SUM`, `SUMPRODUCT`, `BETAINV`, `NORMDIST`, `TINV`, `TDIST`, `PEARSON`, `ROUND`) against every notebook cell and report section (`Tab 01`–`Tab 06`).
+> - **Excel (live formulas):** open [`nzds_calculations_validation.xlsx`](./nzds_calculations_validation.xlsx). Tab `00_Index_CrossRef` reconciles 31 headline metrics via live Excel formulas (`SUM`, `SUMPRODUCT`, `BETAINV`, `NORMDIST`, `TINV`, `TDIST`, `PEARSON`, `ROUND`) against every notebook cell and report section (`Tab 01`–`Tab 06`).
 > - **Jupyter / Rebuild from scratch:** open any notebook in Jupyter / VS Code and inspect the listed `In[n]` output, or run `python build\run_all.py` from `dashboard/notebooks/` to re-execute all three notebooks, rebuild the Excel workbook, and re-export all 10 PNG figures.
 
 ---
@@ -27,14 +27,14 @@ Each claim below points to:
 | Feeling safe at school (`13–19`) | `45.7%` vs `73.2%` = **−27.5 pp** | NB01 **Cell 10 `In[4]`**, row 4 of "Top 8" table | Report 01 §2 |
 | School qualification or higher | `65.0%` vs `84.4%` = **−19.4 pp** | NB01 **Cell 10 `In[4]`**, row 7 of "Top 8" table | Report 01 §2 |
 | Hourly wage gap, 2022 peak to 2026 (`15–64`) | **−\$4.49/hr (−15.1%)** to **−\$2.65/hr (−7.4%)** | NB01 **Cell 20 `In[8]`**, HLFS table (`gap_dollars`, `gap_pct`) | [Report 01 §4](./01_eda_technical_report.md) |
-| Posterior probability that dollar wage gap widened (`2017–2026`) | slope **−\$0.098/hr/yr**, 95% CrI `[−\$0.321, +\$0.124]`, **P = 0.831** | [NB02](../02_bayesian_disparity_modelling.ipynb) **Cell 15 `In[6]`**, last 3 lines of output | [Report 02 §4, step-by-step check](./02_bayesian_modelling_technical_report.md) |
+| Hourly wage gap trend (`2017–2026`, `15–64`) | **Relative `%` (inflation-free):** `+0.076 pp/yr`, 95% CrI `[−0.686, +0.838]`, **P(widening) = 0.412** *(Nominal `$/hr`: `−$0.098/hr/yr`, P = 0.831 — confounded by +46.7% wage inflation)* | [NB02](../02_bayesian_disparity_modelling.ipynb) **Cell 15 `In[6]`**, last 3 lines of output | [Report 02 §4, step-by-step check](./02_bayesian_modelling_technical_report.md) |
 
 **Figures:** `figures/nb01_fig2_baseline_disparities.png`, `figures/nb01_fig4_regional_heatmap_and_wages.png`, `figures/nb02_fig3_wage_gap_student_t_posterior.png`
 
 **Evidence strength (also noted in NB01 Cell 11 & NB02 Cell 16):**
 - ✅ **Shown by the data:** the magnitude of each cross-sectional disparity and the 10-year HLFS wage series.
 - ⚠️ **Interpretation (not tested longitudinally):** linking school safety (`YHWS`), youth EET (`HLFS 15–24`), and adult employment (`HLFS 15–64`) connects separate cross-sectional cohorts rather than following one longitudinal panel.
-- ⚠️ **Suggestive trend (`P = 0.831`):** the 95% credible interval `[−\$0.321, +\$0.124]` includes zero change.
+- ⚠️ **No structural relative widening (`P = 0.412`):** while the nominal dollar gap appears to drift wider (`P = 0.831`), that slope is mechanically stretched by `+46.7%` nominal wage inflation (`$24.51 → $35.96/hr`); on an inflation-free percentage scale (`−12.3% → −7.4%`), the 95% CrI `[−0.686, +0.838]` spans zero with `P(narrowing) = 0.588`.
 
 ---
 
@@ -127,7 +127,7 @@ Each claim below points to:
 | Empirical-Bayes hyperprior (Pacific disabled `15+`) | $\hat{\alpha}_0 = 53.20,\; \hat{\beta}_0 = 70.92$ (mean `42.9%`, pseudo-$N$ `124.1`) | [NB02](../02_bayesian_disparity_modelling.ipynb) **Cell 5 `In[2]`**, first output line | [Report 02 §2, step-by-step check](./02_bayesian_modelling_technical_report.md) |
 | Nelson shrinkage vs Auckland stability | Nelson `60.0% → 48.5%` (**−11.5 pp**, $n=60$); Auckland `34.0% → 34.1%` ($n=14,115$) | NB02 **Cell 5 `In[2]`**, regional table | Report 02 §2 |
 | Regions worse than national Pacific gap (`−27.2 pp`) | Wellington **P = 0.972**, Auckland **P = 0.842** | NB02 **Cell 5 `In[2]`**, `p_worse_than_nz` column | Report 02 §2 table |
-| RR3 widening of 95% credible intervals | **+0.9% to +1.9%** ($y = 24\text{–}60$); **~6–7%** at benchmark $y = 6$ | NB02 **Cell 15 `In[6]`**, RR3 table (including `Benchmark small cell (y=6)`) | Report 02 §4 (Part 3A) |
+| RR3 widening of 95% credible intervals (exact `1/3` kernel) | **+1.2% to +2.6%** ($y = 24\text{–}60$); **+8.9%** at benchmark $y = 6$ | NB02 **Cell 15 `In[6]`**, RR3 table (including `Benchmark small cell (y=6)`) | Report 02 §4 (Part 3A) |
 | WGSS `7.04%` vs HDS `17.0%` (`2.41×` calibration) | printed in projection header | NB03 **Cell 15 `In[6]`** | Report 03 §3 |
 
 **Figure:** `figures/nb02_fig1_beta_binomial_shrinkage.png`

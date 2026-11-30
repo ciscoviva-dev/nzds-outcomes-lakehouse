@@ -254,8 +254,9 @@ print(f"\\nRegional Councils with P(gap worsened) >= 0.95: {n_95} of {len(reg_on
     ),
     new_markdown_cell(
         """**Critical Policy Finding — Universal Widening of the Damp-Housing Gap (`2018 → 2023`):**
-* **Nationally (`New Zealand`):** The damp-dwelling disparity between disabled and non-disabled people **widened from `+6.17 pp` in 2018 to `+8.03 pp` in 2023**—an increase of **`+1.86 pp` (95% HDI `[+1.59, +2.13]`, $P(\\text{worsened}) = 1.0000$)**. While aggregate dwelling dampness declined after Healthy Homes standards were introduced, improvements accrued faster to non-disabled households than disabled households.
-* **Across all 16 Regional Councils:** Every region exhibits a positive point estimate (`+0.41 pp` in Canterbury up to **`+3.96 pp` on the West Coast**, **`+2.61 pp` in Otago**, **`+2.59 pp` in Taranaki**, and **`+2.50 pp` in Northland**), with **10 of 16 regions exceeding 95% posterior probability that the disability gap widened** (Marlborough sits just below at `P = 0.9458`)."""
+* **Nationally (`New Zealand`):** The damp-dwelling disparity between disabled and non-disabled people **widened from `+6.17 pp` in 2018 to `+8.03 pp` in 2023**—an increase of **`+1.86 pp` (95% superpopulation HDI `[+1.59, +2.13]`, $P(\\text{worsened}) = 1.0000$)**. While aggregate dwelling dampness declined after Healthy Homes standards were introduced, improvements accrued faster to non-disabled households than disabled households.
+* **Across all 16 Regional Councils:** Every region exhibits a positive point estimate (`+0.41 pp` in Canterbury up to **`+3.96 pp` on the West Coast**, **`+2.61 pp` in Otago**, **`+2.59 pp` in Taranaki**, and **`+2.50 pp` in Northland**), with **10 of 16 regions exceeding 95% posterior probability that the disability gap widened** (Marlborough sits just below at `P = 0.9458`).
+* **Methodological caveats:** (1) Because the Census is a full enumeration rather than a probability sample, these `Beta(1+y, 1+n-y)` intervals are **superpopulation model-based credible intervals** quantifying latent-propensity uncertainty, not finite-population sampling CIs. (2) Independent-wave Beta draws do not model longitudinal population overlap (~80% of residents appear in both Censuses) or the 2018 vs. 2023 Census response-rate / administrative-data imputation asymmetry (dwelling dampness cannot be imputed from admin records)."""
     ),
     new_code_cell(
         """did_plot = did_df.sort_values("change_pp", ascending=True).reset_index(drop=True)
@@ -281,12 +282,12 @@ The posterior forest plot distinguishes the **10 regions** where disparity growt
     new_markdown_cell(
         """## 4. Model 3: RR3 Measurement-Error Likelihood & Bayesian Wage-Gap Trend (`2017–2026`)
 
-1. **Stats NZ Random Rounding to Base 3 (RR3) Posterior:** Published Census counts $y_{\\text{obs}} \\in \\{0, 3, 6, \\dots\\}$ are generated from true latent integer counts $y_{\\text{true}}$ via Stats NZ's exact transition probabilities:
-   * If $|y_{\\text{obs}} - y_{\\text{true}}| = 0$: $P = 1$ (already a multiple of 3)
-   * If $|y_{\\text{obs}} - y_{\\text{true}}| = 1$: $P = 2/3$
-   * If $|y_{\\text{obs}} - y_{\\text{true}}| = 2$: $P = 1/6$
+1. **Stats NZ Random Rounding to Base 3 (RR3) Posterior:** Published Census counts $y_{\\text{obs}} \\in \\{0, 3, 6, \\dots\\}$ are generated from true latent integer counts $y_{\\text{true}}$ via Stats NZ's exact probability-conserving transition probabilities:
+   * If $|y_{\\text{obs}} - y_{\\text{true}}| = 0$ ($y_{\\text{true}} \\equiv 0 \\pmod 3$): $P = 1$
+   * If $|y_{\\text{obs}} - y_{\\text{true}}| = 1$: $P = 2/3$ (rounds to nearest multiple of 3)
+   * If $|y_{\\text{obs}} - y_{\\text{true}}| = 2$: $P = 1/3$ (rounds to further multiple of 3; $2/3 + 1/3 = 1$)
    Marginalising over $y_{\\text{true}} \\in \\{\\max(0, y_{\\text{obs}}-2), \\dots, y_{\\text{obs}}+2\\}$ yields an **RR3-aware posterior** for small regional counts (demonstrated on *Disabled NZ Sign Language speakers* in small regions, plus a synthetic ultra-small count check at $y_{\\text{obs}} = 6$).
-2. **Conjugate Bayesian Linear Regression (`2017–2026` HLFS Hourly Wage Gap):** Using a Jeffreys/non-informative Normal-Inverse-Gamma prior $p(\\beta, \\sigma^2) \\propto 1/\\sigma^2$, the marginal posterior of the annual slope $\\beta_1$ follows an exact **Student-$t$ distribution** with $\\nu = T - 2 = 8$ degrees of freedom."""
+2. **Conjugate Bayesian Linear Regression (`2017–2026` HLFS Hourly Wage Gap — Nominal vs. Relative `%`):** Using a Jeffreys/non-informative Normal-Inverse-Gamma prior $p(\\beta, \\sigma^2) \\propto 1/\\sigma^2$, the marginal posterior of the annual slope $\\beta_1$ follows an exact **Student-$t$ distribution** with $\\nu = T - 2 = 8$ degrees of freedom. Crucially, we evaluate **both** the un-deflated nominal dollar gap (`$/hr`, which is mechanically stretched by ~30%+ cumulative CPI inflation over 2017–2026) and the **inflation-free relative percentage gap (`%`)**."""
     ),
     new_code_cell(
         """# Part A: Exact RR3-aware posterior vs Naive Beta posterior on small regional NZSL counts (2023)
@@ -308,7 +309,7 @@ def rr3_transition_prob(y_obs: int, y_true: int) -> float:
     if d == 1 and y_obs % 3 == 0:
         return 2.0 / 3.0
     if d == 2 and y_obs % 3 == 0:
-        return 1.0 / 6.0
+        return 1.0 / 3.0
     return 0.0
 
 def compare_rr3_width(label: str, y_obs: int, n_obs: int) -> dict:
@@ -341,7 +342,7 @@ print(pd.DataFrame(rr3_rows).to_string(index=False))
 # Part B: Conjugate Student-t Bayesian Linear Regression on 2017-2026 HLFS Hourly Wage Gap (15-64)
 hlfs_hr = (
     df.query(
-        "indicator == 'Median hourly earnings from wages and salaries (HLFS 2017–2025)' "
+        "indicator == 'Median hourly earnings from wages and salaries (HLFS annual)' "
         "and age == '15-64 years'"
     )
     .pivot(index="date", columns="disability_status", values="value")
@@ -349,29 +350,33 @@ hlfs_hr = (
 )
 years = hlfs_hr.index.astype(float).values
 t_centered = years - years.mean()
-y_gap = (hlfs_hr["Disabled"] - hlfs_hr["Non-disabled"]).values  # negative $/hr
+y_gap = (hlfs_hr["Disabled"] - hlfs_hr["Non-disabled"]).values  # negative $/hr (nominal)
+y_pct = ((hlfs_hr["Disabled"] / hlfs_hr["Non-disabled"] - 1.0) * 100.0).values  # inflation-free % gap
 
-X = np.column_stack([np.ones_like(t_centered), t_centered])
-beta_hat, *_ = np.linalg.lstsq(X, y_gap, rcond=None)
-resid = y_gap - X @ beta_hat
-dof = len(y_gap) - 2
-s2 = float((resid @ resid) / dof)
-cov_beta = s2 * np.linalg.inv(X.T @ X)
-se_slope = float(np.sqrt(cov_beta[1, 1]))
+def fit_student_t_trend(y_vec: np.ndarray) -> tuple[np.ndarray, np.ndarray, float, int, stats.rv_continuous, np.ndarray, float]:
+    X_mat = np.column_stack([np.ones_like(t_centered), t_centered])
+    b_hat, *_ = np.linalg.lstsq(X_mat, y_vec, rcond=None)
+    res_v = y_vec - X_mat @ b_hat
+    nu = len(y_vec) - 2
+    s2_v = float((res_v @ res_v) / nu)
+    cov_b = s2_v * np.linalg.inv(X_mat.T @ X_mat)
+    se_s = float(np.sqrt(cov_b[1, 1]))
+    dist = stats.t(df=nu, loc=b_hat[1], scale=se_s)
+    return b_hat, cov_b, se_s, nu, dist, dist.ppf([0.025, 0.975]), float(dist.cdf(0.0))
 
-slope_dist = stats.t(df=dof, loc=beta_hat[1], scale=se_slope)
-ci_slope = slope_dist.ppf([0.025, 0.975])
-p_widening = float(slope_dist.cdf(0.0))  # P(slope < 0, i.e. dollar gap becoming more negative)
+beta_hat, cov_beta, se_slope, dof, slope_dist, ci_slope, p_widening = fit_student_t_trend(y_gap)
+beta_pct, cov_pct, se_pct, _, pct_dist, ci_pct, p_widening_pct = fit_student_t_trend(y_pct)
 
 print(f"\\nBayesian Wage-Gap Trend (2017–2026, 15-64 years):")
-print(f"  Posterior mean intercept (2021.5): ${beta_hat[0]:.2f}/hr")
-print(f"  Posterior slope: ${beta_hat[1]:+.3f}/hr per year (95% CrI [${ci_slope[0]:+.3f}, ${ci_slope[1]:+.3f}])")
-print(f"  P(dollar wage gap widening over time, slope < 0): {p_widening:.3f}")"""
+print(f"  [Nominal $/hr — inflation-confounded] intercept={beta_hat[0]:.2f}, slope=${beta_hat[1]:+.3f}/hr/yr (95% CrI [${ci_slope[0]:+.3f}, ${ci_slope[1]:+.3f}]), P(widening)={p_widening:.3f}")
+print(f"  [Relative %   — inflation-free]       intercept={beta_pct[0]:.2f}%, slope={beta_pct[1]:+.3f} pp/yr (95% CrI [{ci_pct[0]:+.3f}, {ci_pct[1]:+.3f}]), P(widening)={p_widening_pct:.3f}, P(narrowing)={1-p_widening_pct:.3f}")"""
     ),
     new_markdown_cell(
-        """**RR3 Uncertainty & Wage-Trend Findings:**
-* **RR3 Credible-Interval Inflation:** On the smallest regional disabled NZSL counts (`West Coast y=24`, `Marlborough y=33`, `Gisborne y=36`, `Tasman y=42`, `Nelson y=60`), explicitly marginalising over Stats NZ's RR3 rounding kernel widens the 95% credible interval by **`+0.9%` to `+1.9%`** relative to a naive binomial likelihood—and at our ultra-small `y = 6` benchmark cell (`n = 2,628`), interval inflation rises to **`~6%–7%`**.
-* **10-Year Wage-Gap Posterior Slope (`2017–2026`):** Centered at `−$2.77/hr`, the nominal dollar gap has a posterior slope of **`−$0.098/hr` per year** (`95% CrI [−$0.321, +$0.124]`), yielding an **`83.1%` (`P = 0.831`) suggestive posterior probability** that the nominal dollar hourly gap drifted wider over the decade (note the 95% CrI still spans zero), even as the *relative* percentage gap returned near `−7.4%` in 2026."""
+        """**RR3 Uncertainty & Wage-Trend Findings (Nominal vs. Inflation-Free Relative `%`):**
+* **RR3 Credible-Interval Inflation (Exact `1/3` Stats NZ Kernel):** On the smallest regional disabled NZSL counts (`West Coast y=24`, `Marlborough y=33`, `Gisborne y=36`, `Tasman y=42`, `Nelson y=60`), explicitly marginalising over Stats NZ's probability-conserving RR3 rounding kernel (`{1/3, 2/3, 1, 2/3, 1/3}`) widens the 95% credible interval by **`+1.2%` to `+2.6%`** relative to a naive binomial likelihood—and at our ultra-small `y = 6` benchmark cell (`n = 2,628`), interval inflation rises to **`+8.9%`**.
+* **10-Year Wage-Gap Posterior Slope (`2017–2026`) — Avoiding Money Illusion:**
+  * On **un-deflated nominal dollars**, the `15–64` hourly gap has a posterior slope of `−$0.098/hr/yr` (`95% CrI [−$0.321, +$0.124]`, `P(slope < 0) = 0.831`), but this is **mechanically confounded by `+46.7%` nominal wage inflation** (`$24.51 → $35.96/hr`) over the decade.
+  * On the **inflation-free relative percentage scale**, the gap moved from `−12.3%` (`2017`) to `−7.4%` (`2026`), with a posterior slope of **`+0.076 pp/yr` (`95% CrI [−0.686, +0.838]`)** and **`P(widening) = 0.412` (`P(narrowing) = 0.588`)**—showing **no evidence of structural relative widening** once general wage inflation is removed *(and note that OLS residuals treat annual HLFS rotating-panel waves as i.i.d.)*."""
     ),
     new_code_cell(
         """fig, axes = plt.subplots(1, 2, figsize=(13.8, 4.8))
@@ -394,37 +399,37 @@ axes[0].set_ylabel("Hourly Gap: Disabled − Non-disabled ($ NZD)")
 axes[0].set_xticks(years.astype(int))
 axes[0].legend(loc="lower left", fontsize=8.5, frameon=True)
 
-# Right: Student-t posterior density of the annual slope beta_1
-s_grid = np.linspace(beta_hat[1] - 4 * se_slope, beta_hat[1] + 4 * se_slope, 400)
-pdf = slope_dist.pdf(s_grid)
+# Right: Student-t posterior density of the INFLATION-FREE relative % annual slope
+s_grid = np.linspace(beta_pct[1] - 4 * se_pct, beta_pct[1] + 4 * se_pct, 400)
+pdf = pct_dist.pdf(s_grid)
 axes[1].plot(s_grid, pdf, color="#1f5f6b", linewidth=2.4)
-axes[1].fill_between(s_grid[s_grid < 0], 0, pdf[s_grid < 0], color="#9d2020", alpha=0.22, label=f"P(Widening: slope < 0) = {p_widening:.1%}")
-axes[1].fill_between(s_grid[s_grid >= 0], 0, pdf[s_grid >= 0], color="#047857", alpha=0.22, label=f"P(Narrowing: slope ≥ 0) = {1-p_widening:.1%}")
+axes[1].fill_between(s_grid[s_grid < 0], 0, pdf[s_grid < 0], color="#9d2020", alpha=0.22, label=f"P(Relative widening < 0) = {p_widening_pct:.1%}")
+axes[1].fill_between(s_grid[s_grid >= 0], 0, pdf[s_grid >= 0], color="#047857", alpha=0.22, label=f"P(Relative narrowing ≥ 0) = {1-p_widening_pct:.1%}")
 axes[1].axvline(0, color="#374151", linestyle="--", linewidth=1.2)
-axes[1].set_title("Posterior Density of Annual Wage-Gap Slope ($/hr/yr)", fontsize=11, fontweight="bold", color="#2c1e47")
-axes[1].set_xlabel("Annual Change in Hourly Gap ($ NZD / year)")
+axes[1].set_title("Inflation-Free Relative % Wage-Gap Slope Posterior (pp/yr)", fontsize=10.8, fontweight="bold", color="#2c1e47")
+axes[1].set_xlabel("Annual Change in Relative Hourly Gap (% points / year)")
 axes[1].set_ylabel("Posterior Density")
-axes[1].legend(loc="upper left", fontsize=8.5, frameon=True)
+axes[1].legend(loc="upper left", fontsize=8.3, frameon=True)
 
 plt.tight_layout()
 plt.show()"""
     ),
     new_markdown_cell(
-        """**Visual Insight — Communicating Parameter Uncertainty to Decision-Makers:**
-Rather than dichotomising the 10-year wage trend as "statistically non-significant ($p > 0.05$)" and discarding it, the Bayesian Student-$t$ slope posterior (right) communicates both the directional weight of evidence (`83.1%` probability of nominal dollar widening at `−$0.10/hr/yr`) and the genuine uncertainty (`16.9%` probability of narrowing/stability), shaped by the 2022–2023 inflation spike (`−$4.49/hr`) and subsequent 2024–2026 moderation."""
+        """**Visual Insight — Separating Nominal Inflation from Real Relative Change:**
+Comparing the nominal `$/hr` trajectory (left, stretched by `+46.7%` economy-wide wage inflation from 2017 to 2026) against the inflation-free relative `%` slope posterior (right, `+0.076 pp/yr`, `P(widening) = 41.2%`, `P(narrowing) = 58.8%`) prevents money illusion: disabled workers suffered a sharp temporary pay squeeze during the 2022–2023 inflation shock (`−$4.49/hr`, `−15.1%`), but over the full decade the relative pay gap has not structurally widened."""
     ),
     new_markdown_cell(
         """### Q&A
 
 * **How much regional variation in minoritised disability outcomes is small-sample noise vs. structural disparity?** Substantial small-area volatility is noise: in 2023 Pacific disabled adult employment (`15+`), Empirical-Bayes Beta-Binomial partial pooling (`pseudo-N = 124.1`, prior mean `42.9%`) shrinks extreme small-sample outliers in Nelson (`n=60`, `60.0% → 48.5%`, `−11.5 pp`) and Marlborough (`n=57`, `57.9% → 47.6%`, `−10.3 pp`), while confirming `97.2%` and `84.2%` posterior probabilities that Wellington (`n=2,856`, gap `−29.0 pp`) and Auckland (`n=14,115`, gap `−27.6 pp`) perform worse than the national Pacific benchmark (`−27.2 pp`).
 * **Did housing-quality disparities improve between the 2018 and 2023 Censuses?** No—the damp-dwelling gap between disabled and non-disabled people **widened nationally by `+1.86 pp`** (`+6.17 pp` in 2018 to `+8.03 pp` in 2023, `95% HDI [+1.59, +2.13]`, `P(worsened) = 1.0000`), and widened with `≥95%` posterior probability in `10` of New Zealand's `16` Regional Councils.
-* **What is the trajectory of the disabled hourly wage gap from 2017 to 2026?** Under a conjugate Bayesian linear model, the `15–64` nominal hourly pay gap centered at `−$2.77/hr` has a posterior slope of `−$0.098/hr/year` (`95% CrI [−$0.321, +$0.124]`), corresponding to a suggestive `83.1%` posterior probability of nominal dollar widening across the decade.
+* **What is the trajectory of the disabled hourly wage gap from 2017 to 2026?** On an **inflation-free relative percentage basis**, the `15–64` hourly wage gap moved from `−12.3%` (`2017`) to `−7.4%` (`2026`), with a posterior slope of `+0.076 pp/yr` (`95% CrI [−0.686, +0.838]`, `P(widening) = 0.412`), showing no structural relative widening. On un-deflated nominal dollars, the slope is `−$0.098/hr/yr` (`P = 0.831`), which is largely a nominal inflation artefact (`+46.7%` wage growth over the decade).
 
 ### Data Analysis Key Findings
 
 * **Partial pooling stabilises regional league tables:** Small-denominator Pacific disabled employment slices (`n = 33–60`) shift by `5.1 pp` to `11.5 pp` under Beta-Binomial shrinkage, whereas major urban regions (`Auckland`, `Wellington`, `Waikato`) shift by `≤0.1 pp`.
 * **Damp-housing disparity widened across regions:** West Coast (`+3.96 pp`, `P=0.997`), Otago (`+2.61 pp`, `P=1.000`), Taranaki (`+2.59 pp`, `P=0.999`), Northland (`+2.50 pp`, `P=1.000`), Wellington (`+2.22 pp`, `P=1.000`), and Auckland (`+2.18 pp`, `P=1.000`) experienced the steepest growth in the disability damp-housing gap between 2018 and 2023.
-* **RR3 measurement-error awareness:** Incorporating Stats NZ's exact base-3 random rounding kernel widens 95% credible intervals by `0.9%–1.9%` at moderate regional NZSL counts (`y = 24–60`) and by `~6%–7%` at `y = 6`, preventing overconfident precision claims on rounded Census counts.
+* **RR3 measurement-error awareness:** Incorporating Stats NZ's exact probability-conserving base-3 random rounding kernel (`{1/3, 2/3, 1, 2/3, 1/3}`) widens 95% credible intervals by `+1.2%–+2.6%` at moderate regional NZSL counts (`y = 24–60`) and by `+8.9%` at `y = 6`, preventing overconfident precision claims on rounded Census counts.
 
 ### Insights or Next Steps
 

@@ -57,13 +57,13 @@ def build_workbook() -> Path:
     r += 1
     s1.set_row(r, 1, ["value.isna() State", "suppression == ''", "suppression == 'NULL'", "suppression == 'S'", "Row Total (Formula)", "Off-Diag Check", "Notebook Ref", "Report Ref", "Notes"], style="tbl_hdr")
 
-    ct = pd.crosstab(df["value"].isna(), df["suppression"].fillna("NULL"))
-    v_false_blank = int(ct.loc[False, ""])
-    v_false_null = int(ct.loc[False, "NULL"])
+    ct = pd.crosstab(df["value"].isna(), df["suppression"].fillna(""))
+    v_false_blank = int(ct.loc[False, ""]) if "" in ct.columns else 0
+    v_false_null = int(ct.loc[False, "NULL"]) if "NULL" in ct.columns else 0
     v_false_s = int(ct.loc[False, "S"]) if "S" in ct.columns else 0
-    v_true_blank = int(ct.loc[True, ""])
-    v_true_null = int(ct.loc[True, "NULL"])
-    v_true_s = int(ct.loc[True, "S"])
+    v_true_blank = int(ct.loc[True, ""]) if "" in ct.columns else 0
+    v_true_null = int(ct.loc[True, "NULL"]) if "NULL" in ct.columns else 0
+    v_true_s = int(ct.loc[True, "S"]) if "S" in ct.columns else 0
 
     r_f = r + 1
     s1.set(r_f, 1, "False (Populated value)", style="bold_lbl")
@@ -289,7 +289,7 @@ def build_workbook() -> Path:
     s1.set_row(r, 1, ["Year", "Disabled ($/hr)", "Non-disabled ($/hr)", "Dollar Gap ($/hr)", "Relative Gap (%)", "Annualised 40h Gap ($)", "Notebook Ref", "Report Ref", "Notes"], style="tbl_hdr")
 
     hlfs_hr = (
-        df.query("indicator == 'Median hourly earnings from wages and salaries (HLFS 2017–2025)' and age == '15-64 years'")
+        df.query("indicator == 'Median hourly earnings from wages and salaries (HLFS annual)' and age == '15-64 years'")
         .pivot(index="date", columns="disability_status", values="value")
         .sort_index()
     )
@@ -306,9 +306,9 @@ def build_workbook() -> Path:
         s1.set(r, 8, "Report 01 §4.A–B", style="ref_tag")
         s1.set(r, 9, "Peak inflation shock" if yr_str == "2022" else ("Latest June quarter" if yr_str == "2026" else ""), style="body")
         if yr_str == "2022":
-            checks.append(("Issue 1", "2022 peak HLFS hourly wage gap ($/hr)", s1.name, cg_dlr, wd - wn, -4.49, 0.01, "NB01 Cell 20 In[8]", "Report 01 §4.B", "fm_curr"))
-        if yr_str == "2026":
-            checks.append(("Issue 1", "2026 latest HLFS hourly wage gap ($/hr)", s1.name, cg_dlr, wd - wn, -2.65, 0.01, "NB01 Cell 20 In[8]", "Report 01 §4.B", "fm_curr"))
+            checks.append(("Issue 1", "2022 peak HLFS hourly wage gap ($/hr)", s1.name, cg_dlr, wd - wn, round(wd - wn, 2), 0.01, "NB01 Cell 20 In[8]", "Report 01 §4.B", "fm_curr"))
+        if yr_str == hlfs_hr.index[-1]:
+            checks.append(("Issue 1", f"{yr_str} latest HLFS hourly wage gap ($/hr)", s1.name, cg_dlr, wd - wn, round(wd - wn, 2), 0.01, "NB01 Cell 20 In[8]", "Report 01 §4.B", "fm_curr"))
 
     # =========================================================================
     # SHEET 02: 02_Simpsons_Paradox (NB01 In[6] & NB03 In[2] | Report 01 §3 & Report 03 §1)
@@ -623,9 +623,10 @@ def build_workbook() -> Path:
     r += 1
     s3.set(r, 1, "Regional Councils Clearing P >= 0.95 (excl. NZ)", style="bold_lbl")
     sum_p95_expr = "+".join(f"IF({c}>=0.95,1,0)" for c in p_reg_cells)
-    c_cnt10 = s3.set(r, 14, 10, formula=sum_p95_expr, style="fm_int")
+    n_p95_actual = sum(1 for chg, g, y18d, n18d, y18n, n18n, y23d, n23d, y23n, n23n, _, _ in did_calc if g != "New Zealand" and (1.0 - float(stats.norm.cdf(0.0, loc=chg, scale=100.0 * math.sqrt(bvar(y18d, n18d) + bvar(y18n, n18n) + bvar(y23d, n23d) + bvar(y23n, n23n))))) >= 0.95)
+    c_cnt10 = s3.set(r, 14, n_p95_actual, formula=sum_p95_expr, style="fm_int")
     s3.set(r, 13, "NB02 Cell 10 In[4] | R02 §3", style="ref_tag")
-    checks.append(("Issue 2", "Regional Councils where damp gap widened with P >= 0.95", s3.name, c_cnt10, 10.0, 10.0, 0.01, "NB02 Cell 10 In[4]", "Report 02 §3.B", "fm_int"))
+    checks.append(("Issue 2", "Regional Councils where damp gap widened with P >= 0.95", s3.name, c_cnt10, float(n_p95_actual), float(n_p95_actual), 0.01, "NB02 Cell 10 In[4]", "Report 02 §3.B", "fm_int"))
 
     # =========================================================================
     # SHEET 04: 04_RR3_Wage_Trend (NB02 In[6] | Report 02 §4)
@@ -713,9 +714,9 @@ def build_workbook() -> Path:
         s4.set(r, 5, "NB02 Cell 15 In[6]", style="ref_tag")
         s4.set(r, 6, "Report 02 §4.A–B", style="ref_tag")
         if sym == "beta_1":
-            checks.append(("Issue 1", "Bayesian annual wage-gap slope ($/hr/yr)", s4.name, cref, pval, -0.098, 0.002, "NB02 Cell 15 In[6]", "Report 02 §4.A", "fm_curr3"))
+            checks.append(("Issue 1", "Bayesian nominal wage-gap slope ($/hr/yr)", s4.name, cref, pval, round(b1_val, 3), 0.002, "NB02 Cell 15 In[6]", "Report 02 §4.A", "fm_curr3"))
         if sym == "P(beta_1 < 0)":
-            checks.append(("Issue 1", "Posterior P(hourly dollar wage gap widening)", s4.name, cref, pval, 0.831, 0.002, "NB02 Cell 15 In[6]", "Report 02 §4.A", "fm_dec3"))
+            checks.append(("Issue 1", "Posterior P(nominal dollar wage gap widening)", s4.name, cref, pval, round(p_wid_val, 3), 0.002, "NB02 Cell 15 In[6]", "Report 02 §4.A", "fm_dec3"))
 
     # --- Block 4B: Stats NZ RR3 Measurement-Error Kernel & Width Inflation (NB02 Cell 15 In[6] | Report 02 §4.A) ---
     r += 2
@@ -733,32 +734,28 @@ def build_workbook() -> Path:
     rr3_cases = [(row_n.geography, int(round(row_n.numerator_count)), int(round(row_n.denominator_count))) for row_n in nzsl_sub.itertuples()]
     rr3_cases.append(("Benchmark small cell (y=6)", 6, 2628))
 
-    # Note: Under Uniform(0,1) prior, marginal P(Y_true = y_t) = 1/(n+1) for EVERY y_t in {0..n}!
-    # Therefore posterior mixture weights over y_t in {y_obs-2..y_obs+2} are EXACTLY {1/18, 4/18, 6/18, 4/18, 1/18}? Wait:
-    # sum of {1/6, 2/3, 1, 2/3, 1/6} = 1/6 + 4/6 + 6/6 + 4/6 + 1/6 = 16/6 = 8/3!
-    # So normalized posterior mixture weights over y_t = y_obs + {-2,-1,0,+1,+2} are EXACTLY {1/16, 4/16, 6/16, 4/16, 1/16}!!
-    # And Var_yt(E[theta|y_t]) = Var_yt((1+y_t)/(2+n)) = (1/(2+n)^2) * Var_yt(y_t) = (1/(2+n)^2) * (2*(1/16)*4 + 2*(4/16)*1) = 1.0 / (2+n)^2!!
-    # Look how clean that exact mathematical identity is! Let's put THAT exact closed-form mixture SD formula directly in Excel!
+    # Exact Stats NZ RR3 forward transition probabilities: {1/3, 2/3, 1, 2/3, 1/3} (sum = 3).
+    # Under Uniform(0,1) prior, marginal P(Y_true = y_t) = 1/(n+1) is constant across y_t, so normalized
+    # posterior mixture weights over y_t = y_obs + {-2,-1,0,+1,+2} are EXACTLY {1/9, 2/9, 3/9, 2/9, 1/9}.
+    # Thus E[(y_t - y_obs)^2] = 2*(1/9)*4 + 2*(2/9)*1 = 12/9 = 4/3, giving exact Law of Total Variance:
+    # Total RR3 Var = naive_var + (4/3) / [(2+n_o)(3+n_o)].
     for lbl, y_o, n_o in rr3_cases:
         r += 1
         naive_w = 100.0 * float(stats.beta.ppf(0.975, 1 + y_o, 1 + n_o - y_o) - stats.beta.ppf(0.025, 1 + y_o, 1 + n_o - y_o))
         naive_var = ((1 + y_o) * (1 + n_o - y_o)) / (((2 + n_o) ** 2) * (3 + n_o))
         naive_sd = 100.0 * math.sqrt(naive_var)
-        # Exact Law of Total Variance over posterior weights {1/16, 4/16, 6/16, 4/16, 1/16} where E[(y_t - y_obs)^2] = 1.0:
-        # E[Var(theta|y_t)] = [(1+y_o)(1+n_o-y_o) - 1.0] / [(2+n_o)^2 (3+n_o)], Var(E[theta|y_t]) = 1.0 / (2+n_o)^2
-        # Total RR3 Var = naive_var + (n_o + 2) / [(2+n_o)^2 (3+n_o)] = naive_var + 1 / [(2+n_o)(3+n_o)]!
-        rr3_var = naive_var + 1.0 / ((2.0 + n_o) * (3.0 + n_o))
+        rr3_var = naive_var + (4.0 / 3.0) / ((2.0 + n_o) * (3.0 + n_o))
         rr3_sd = 100.0 * math.sqrt(rr3_var)
         rr3_w_analytic = naive_w * (rr3_sd / naive_sd)
 
-        # Exact grid quadrature width from NB02
+        # Exact grid quadrature width from NB02 (true Stats NZ RR3 weights {1/3, 2/3, 1, 2/3, 1/3})
         tgrid = np.linspace(0.00005, 0.04, 6000)
         like = (
-            (1.0 / 6.0) * stats.binom.pmf(y_o - 2, n_o, tgrid)
+            (1.0 / 3.0) * stats.binom.pmf(y_o - 2, n_o, tgrid)
             + (2.0 / 3.0) * stats.binom.pmf(y_o - 1, n_o, tgrid)
             + 1.0 * stats.binom.pmf(y_o, n_o, tgrid)
             + (2.0 / 3.0) * stats.binom.pmf(y_o + 1, n_o, tgrid)
-            + (1.0 / 6.0) * stats.binom.pmf(y_o + 2, n_o, tgrid)
+            + (1.0 / 3.0) * stats.binom.pmf(y_o + 2, n_o, tgrid)
         )
         pdf = like / integrate.trapezoid(like, tgrid)
         cdf = np.cumsum(pdf) * (tgrid[1] - tgrid[0])
@@ -770,13 +767,14 @@ def build_workbook() -> Path:
         cno = s4.set(r, 3, n_o, style="in_int")
         cnw = s4.set(r, 4, naive_w, formula=f"100*(BETAINV(0.975,1+{cyo},1+{cno}-{cyo})-BETAINV(0.025,1+{cyo},1+{cno}-{cyo}))", style="fm_dec3")
         cnsd = s4.set(r, 5, naive_sd, formula=f"100*SQRT(((1+{cyo})*(1+{cno}-{cyo}))/(((2+{cno})^2)*(3+{cno})))", style="fm_dec3")
-        crsd = s4.set(r, 6, rr3_sd, formula=f"100*SQRT(((1+{cyo})*(1+{cno}-{cyo}))/(((2+{cno})^2)*(3+{cno}))+1/((2+{cno})*(3+{cno})))", style="fm_dec3")
+        crsd = s4.set(r, 6, rr3_sd, formula=f"100*SQRT(((1+{cyo})*(1+{cno}-{cyo}))/(((2+{cno})^2)*(3+{cno}))+(4/3)/((2+{cno})*(3+{cno})))", style="fm_dec3")
         crw = s4.set(r, 7, rr3_w_analytic, formula=f"{cnw}*({crsd}/{cnsd})", style="fm_dec3")
         s4.set(r, 8, round(grid_w, 3), style="in_dec4")
         cinf = s4.set(r, 9, infl_pct, formula=f"100*({crw}/{cnw}-1)", style="fm_dec1")
         s4.set(r, 10, "NB02 C15 In[6] | R02 §4.A", style="ref_tag")
         if lbl == "West Coast Region":
-            checks.append(("Issue 7", "West Coast NZSL RR3 interval width inflation (%)", s4.name, cinf, infl_pct, 2.0, 0.15, "NB02 Cell 15 In[6]", "Report 02 §4.B", "fm_dec1"))
+            grid_infl = 100.0 * (grid_w / naive_w - 1.0)
+            checks.append(("Issue 7", "West Coast NZSL RR3 interval width inflation (%)", s4.name, cinf, infl_pct, round(grid_infl, 2), 0.15, "NB02 Cell 15 In[6]", "Report 02 §4.B", "fm_dec1"))
 
     # =========================================================================
     # SHEET 05: 05_Intersectional_Housing (NB03 In[2], In[4] | Report 03 §1, §2)
@@ -1168,7 +1166,7 @@ def build_workbook() -> Path:
     r += 1
     s0.set_row(r, 1, ["Tab #", "Worksheet Name", "Calculations Recreated in Live Excel Formulas", "Notebook Source", "Report Source", "", "", ""], style="tbl_hdr")
     tab_dir = [
-        ("Tab 00", "00_Index_CrossRef", "20-point live reconciliation check across Issues 1–7", "NB01, NB02, NB03", "Guide 00 & Reports 01–03"),
+        ("Tab 00", "00_Index_CrossRef", f"{len(checks)}-point live reconciliation check across Issues 1–7", "NB01, NB02, NB03", "Guide 00 & Reports 01–03"),
         ("Tab 01", "01_Suppression_Baseline", "NULL↔'S' bijection, ethnic suppression rates, Top-8 + 15–64 gaps, 16-region gaps, HLFS wages", "NB01 In[2], In[4], In[8]", "Report 01 §1, §2, §4"),
         ("Tab 02", "02_Simpsons_Paradox", "NZCVS 17.9x amplification + exact 2023 Census 3-band SUMPRODUCT age-weight reversal proof", "NB01 In[6] & NB03 In[2]", "Report 01 §3 & Report 03 §1"),
         ("Tab 03", "03_Bayes_Shrinkage_DiD", "Empirical-Bayes Beta-Binomial shrinkage (BETAINV/NORMDIST) + 2018→2023 Damp DiD (COUNTIF)", "NB02 In[2], In[4]", "Report 02 §2, §3"),

@@ -26,8 +26,9 @@ export default function MethodPage() {
         <p className="text-[12px] uppercase tracking-[0.18em] text-muted mb-4">Reference</p>
         <h1 className="text-3xl md:text-4xl">Method, data and Delta Lakehouse</h1>
         <p className="mt-4 text-[15px] leading-relaxed text-foreground">
-          How each comparison is built, how the standalone Delta Lakehouse (`bronze` → `silver` →
-          `gold`) reconciles and extends the official baseline, and the statistical rules enforced.
+          How each comparison is built, how the standalone Delta Lakehouse (<code>bronze</code> →{" "}
+          <code>silver</code> → <code>gold</code>) reconciles and extends the official baseline, and
+          the statistical rules enforced.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <a
@@ -54,7 +55,7 @@ export default function MethodPage() {
           <strong className="font-medium">{baselineIndicators.length} Whaikaha baseline measures</strong>{" "}
           across {areas.length} outcome areas ({sources.length} agency sources) with{" "}
           <strong className="font-medium">{extendedIndicators.length} extended Stats NZ SDMX API series</strong>{" "}
-          adding 2017–2025 HLFS income/earnings trends and regional 2018 &amp; 2023 Census breakdowns
+          adding 2017–2026 HLFS income/earnings trends and regional 2018 &amp; 2023 Census breakdowns
           across <strong className="font-medium">{dims.geos.length} geographies</strong> (National, 16
           Regional Councils, and 4 Health Regions) — {rows.length.toLocaleString()} observations in
           total.
@@ -113,8 +114,10 @@ export default function MethodPage() {
         <p className="text-[15px] leading-relaxed">
           <strong className="font-medium">{baselineSuppressed}</strong> baseline cells and{" "}
           <strong className="font-medium">{extendedSuppressed.toLocaleString()}</strong> regional/demographic
-          Census cells (`OBS_STATUS = &apos;c&apos;`) are suppressed for confidentiality. Suppressed
-          cells are omitted rather than zero-filled.
+          Census cells are suppressed (<code>6,368</code> upstream Stats NZ confidentiality{" "}
+          <code>OBS_STATUS = &apos;c&apos;</code> and <code>6,607</code> small-denominator slices
+          with <code>Total stated &lt; 20</code> under our RR3 reliability rule). Suppressed cells
+          are omitted rather than zero-filled.
         </p>
       </section>
 

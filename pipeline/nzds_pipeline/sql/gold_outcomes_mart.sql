@@ -20,7 +20,7 @@ SELECT
     b.value,
     b.low,
     b.high,
-    b.suppression,
+    CASE WHEN b.suppression = 'S' THEN 'S' ELSE '' END AS suppression,
     'baseline' AS tier,
     'whaikaha_baseline_csv' AS provenance
 FROM whaikaha_baseline b

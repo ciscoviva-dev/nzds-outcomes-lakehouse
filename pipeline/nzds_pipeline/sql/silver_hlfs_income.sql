@@ -3,11 +3,11 @@
 SELECT
     CASE
         WHEN r.flow_id = 'INC_INC_012' AND r.income_source_code = '2' AND r.measure_code = 'MED_WEEK_INC'
-            THEN 'Median weekly income from wages and salaries (HLFS 2017–2025)'
+            THEN 'Median weekly income from wages and salaries (HLFS annual)'
         WHEN r.flow_id = 'INC_INC_012' AND r.income_source_code = '3' AND r.measure_code = 'MED_WEEK_INC'
-            THEN 'Median weekly government transfer income (HLFS 2017–2025)'
+            THEN 'Median weekly government transfer income (HLFS annual)'
         WHEN r.flow_id = 'INC_INC_016' AND r.measure_code = 'MED_HOUR_EARN'
-            THEN 'Median hourly earnings from wages and salaries (HLFS 2017–2025)'
+            THEN 'Median hourly earnings from wages and salaries (HLFS annual)'
     END AS indicator,
     'Stats NZ - HLFS' AS source,
     'Employment' AS outcome_area,
